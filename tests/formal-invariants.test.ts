@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { init, type Arith, type Context } from 'z3-solver';
 import { contrastRatio } from '../src/core/contrast';
 import { isInkPixel, planCrop, planCropLegacy, type CropImage } from '../src/core/crop';
-import { evaluateSubmission, getOriginalPageAccess, validateBlankAnswerWrite } from '../src/core/exam-guard';
+import { evaluateSubmission, getOptionVisualState, getOriginalPageAccess, validateBlankAnswerWrite } from '../src/core/exam-guard';
 import { applyGuardEvent, DEFAULT_GUARD_EVENTS, replayLedgerLegacy, simulateStopHook } from '../src/core/guard-sim';
 import { isActiveNav } from '../src/core/navigation';
 import { isOpeningBlocking, nextOpeningState } from '../src/core/opening';
@@ -506,5 +506,55 @@ describe('Formal SMT Invariants (Z3)', () => {
     const questionPure = new Solver();
     questionPure.add(active.ge(0), pending.ge(0), Or(activeNext.neq(active), pendingNext.neq(pending), holdNext.neq(holdPre)));
     expect(await questionPure.check()).toBe('unsat');
+  });
+
+  it('I18: proves pre-submit selection is visually distinct from graded green and wrong/partial grading marks all errors & ref answers red via Z3', async () => {
+    const { Solver, Int, If, And, Or } = Z3;
+    const submitted = Int.const('submitted');
+    const verdict = Int.const('verdict');
+    const picked = Int.const('picked');
+    const inRef = Int.const('inRef');
+
+    const legacyVisual = (sub: Arith<'main'>, v: Arith<'main'>, p: Arith<'main'>): Arith<'main'> =>
+      If(Or(sub.eq(0), v.eq(0)), If(p.eq(1), Int.val(2), Int.val(0)), If(v.eq(1), If(p.eq(1), Int.val(2), Int.val(0)), Int.val(0)));
+    const newVisual = (sub: Arith<'main'>, v: Arith<'main'>, p: Arith<'main'>, r: Arith<'main'>): Arith<'main'> =>
+      If(
+        Or(sub.eq(0), v.eq(0)),
+        If(p.eq(1), Int.val(1), Int.val(0)),
+        If(v.eq(1), If(p.eq(1), Int.val(2), Int.val(0)), If(r.eq(1), Int.val(4), If(p.eq(1), Int.val(3), Int.val(0)))),
+      );
+
+    const legacyCollision = new Solver();
+    legacyCollision.add(legacyVisual(Int.val(0), Int.val(0), Int.val(1)).eq(legacyVisual(Int.val(1), Int.val(1), Int.val(1))));
+    expect(await legacyCollision.check()).toBe('sat');
+
+    const newDistinct = new Solver();
+    newDistinct.add(
+      inRef.ge(0), inRef.le(1),
+      newVisual(Int.val(0), Int.val(0), Int.val(1), inRef).eq(newVisual(Int.val(1), Int.val(1), Int.val(1), inRef)),
+    );
+    expect(await newDistinct.check()).toBe('unsat');
+
+    const vis = newVisual(submitted, verdict, picked, inRef);
+    const wrongHighlight = new Solver();
+    wrongHighlight.add(
+      submitted.eq(1),
+      Or(verdict.eq(2), verdict.eq(3)),
+      picked.ge(0), picked.le(1),
+      inRef.ge(0), inRef.le(1),
+      Or(
+        And(inRef.eq(1), vis.neq(4)),
+        And(picked.eq(1), inRef.eq(0), vis.neq(3)),
+        vis.eq(2),
+      ),
+    );
+    expect(await wrongHighlight.check()).toBe('unsat');
+
+    expect(getOptionVisualState('A', ['A'], ['A'], false, null).kind).toBe('selected');
+    expect(getOptionVisualState('A', ['A'], ['A'], true, 'correct').kind).toBe('correct_green');
+    expect(getOptionVisualState('A', ['A', 'C'], ['A', 'B'], true, 'wrong')).toEqual({ kind: 'answer_red', badge: '已选 · 正确答案' });
+    expect(getOptionVisualState('B', ['A', 'C'], ['A', 'B'], true, 'wrong')).toEqual({ kind: 'answer_red', badge: '漏选 · 正确答案' });
+    expect(getOptionVisualState('C', ['A', 'C'], ['A', 'B'], true, 'wrong')).toEqual({ kind: 'wrong_red', badge: '✕ 选错' });
+    expect(getOptionVisualState('D', ['A', 'C'], ['A', 'B'], true, 'wrong')).toEqual({ kind: 'idle', badge: '' });
   });
 });

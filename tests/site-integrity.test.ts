@@ -170,4 +170,18 @@ describe('Site integrity, invariants I6-I7, image budget & code-reduction gates'
     expect(readFileSync(join(DIST, 'projects', 'guard', 'index.html'), 'utf8')).toContain('https://github.com/xxyy-123/agent-feedback-kit');
     expect(readFileSync(join(DIST, 'projects', 'timeline', 'index.html'), 'utf8')).toContain('https://github.com/chaojixinren/pulse');
   });
+
+  it('B23: ensures all 4 project pages open with plain-Chinese purpose section and guard-demo uses guided 3-scene theater', () => {
+    for (const id of ['review', 'guard', 'exam', 'timeline']) {
+      const html = readFileSync(join(DIST, 'projects', id, 'index.html'), 'utf8');
+      expect(html, `Missing plain purpose heading on /projects/${id}/`).toContain('这个项目是做什么的');
+    }
+    const guardLab = readFileSync(join(DIST, 'projects', 'guard-demo', 'index.html'), 'utf8');
+    expect(guardLab).toContain('第 1 幕');
+    expect(guardLab).toContain('第 2 幕');
+    expect(guardLab).toContain('第 3 幕');
+    expect(guardLab).toContain('没装插件的 AI');
+    const examLab = readFileSync(join(DIST, 'projects', 'exam-demo', 'index.html'), 'utf8');
+    expect(examLab).toContain('selected');
+  });
 });

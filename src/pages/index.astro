@@ -10,7 +10,7 @@ import sealImg from '@/assets/img/seal.png';
 import coverFirst from '@/assets/img/cover-first.jpg';
 const latest = (await getCollection('posts')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime())[0];
 const spans = ['md:col-span-7', 'md:col-span-5', 'md:col-span-5', 'md:col-span-7'] as const;
-const labs = [['Lab 01', '见微审题 · 裁图实验室', '原页对照 · 扩框补图与红笔检测', '/projects/demo/'], ['Lab 02', 'agent-feedback-kit 账本', '防篡改规则账本 · 规划期暂停防误拦', '/projects/guard-demo/'], ['Lab 03', '真题工坊 · 写入守卫', '待核验隔离 · 防剧透原页与 6 条校验', '/projects/exam-demo/'], ['Lab 04', 'Pulse · 多身份时间线', '切身份自动回第 1 页 · 失败重试与分桶提速', '/projects/timeline-demo/']] as const;
+const labs = [['Lab 01', '见微审题 · 裁图实验室', '原页对照 · 扩框补图与红笔检测', '/projects/demo/'], ['Lab 02', 'agent-feedback-kit 三幕剧场', '5 秒对比装插件前后 · 追问不改规矩', '/projects/guard-demo/'], ['Lab 03', '真题工坊 · 判分与写入守卫', '选对亮绿 · 错选标红 · 6 条填空校验', '/projects/exam-demo/'], ['Lab 04', 'Pulse · 多身份时间线', '切身份自动回第 1 页 · 失败重试与分桶提速', '/projects/timeline-demo/']] as const;
 const petals = [['8%', '13s', '-2s', '38px', 'size-1.5 rounded-full bg-paper/95 shadow-[0_0_6px_var(--gold)]'], ['22%', '15s', '-7s', '52px', 'h-2 w-1.5 rounded-[55%_45%_65%_35%] bg-accent/60'], ['41%', '12s', '-4s', '-28px', 'size-1.5 rounded-full bg-gold/65'], ['58%', '16s', '-9s', '46px', 'h-2 w-1.5 rounded-[45%_55%_35%_65%] bg-accent/55'], ['73%', '14s', '-3s', '34px', 'size-1.5 rounded-full bg-paper/90 shadow-[0_0_5px_var(--gold)]'], ['85%', '11s', '-6s', '-32px', 'h-2.5 w-1.5 rounded-[60%_40%_55%_45%] bg-accent/65'], ['93%', '17s', '-11s', '-40px', 'size-1.5 rounded-full bg-gold/70']] as const;
 ---
 <BaseLayout title={SITE.title} description={SITE.description} currentPath="/">

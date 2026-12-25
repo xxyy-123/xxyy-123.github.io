@@ -13,6 +13,7 @@ import {
 import {
   EXAM_GUARD_CASES,
   evaluateSubmission,
+  getOptionVisualState,
   getOriginalPageAccess,
   validateBlankAnswerWrite,
   type BlankItem,
@@ -874,6 +875,7 @@ describe('B21 guard-sim ledger invariants, stop-hook latch, tamper detection, an
         const tamperedHold: GuardState = { ...state, hold: state.hold === null ? 'forged' : null };
         expect(verifyLedgerIntegrity(tamperedHold).ok).toBe(false);
         expect(verifyLedgerIntegrity(tamperedHold).exitCode).toBe(2);
+        expect(simulateStopHook(tamperedHold, { stopLatched: true, useHold: true }).blocked).toBe(true);
 
         if (state.rules.length > 0) {
           const tamperedRules: GuardState = {
@@ -882,9 +884,59 @@ describe('B21 guard-sim ledger invariants, stop-hook latch, tamper detection, an
           };
           expect(verifyLedgerIntegrity(tamperedRules).ok).toBe(false);
           expect(verifyLedgerIntegrity(tamperedRules).exitCode).toBe(2);
+          expect(simulateStopHook(tamperedRules, { stopLatched: true, useHold: true }).blocked).toBe(true);
         }
       }),
       { numRuns: 200 },
+    );
+  });
+});
+
+describe('B22 exam-guard option visual state color separation & error highlighting', () => {
+  const OPTIONS = ['A', 'B', 'C', 'D'] as const;
+  const arbSubset = fc.subarray([...OPTIONS]);
+  const arbNonEmptyRef = fc.subarray([...OPTIONS], { minLength: 1 });
+
+  it('strictly separates pre-submit selection from graded green and highlights all errors & reference answers in red', () => {
+    fc.assert(
+      fc.property(
+        arbSubset,
+        arbNonEmptyRef,
+        fc.boolean(),
+        fc.constantFrom<'verified' | 'unverified'>('verified', 'unverified'),
+        fc.constantFrom<'guard' | 'naive'>('guard', 'naive'),
+        (picks, ref, submitted, status, mode) => {
+          const evalRes = evaluateSubmission(picks, ref, status, mode);
+          const verdict = submitted ? evalRes.verdict : null;
+          for (const opt of OPTIONS) {
+            const picked = picks.includes(opt);
+            const inRef = ref.includes(opt);
+            const vis = getOptionVisualState(opt, picks, ref, submitted, verdict);
+            if (!submitted || !verdict || verdict === 'pending') {
+              expect(['correct_green', 'wrong_red', 'answer_red']).not.toContain(vis.kind);
+              expect(vis.kind).toBe(picked ? 'selected' : 'idle');
+            } else if (verdict === 'correct') {
+              expect(vis.kind).toBe(picked ? 'correct_green' : 'idle');
+              if (picked) {
+                expect(vis.kind).not.toBe('selected');
+                expect(vis.badge).toBe('✓ 答对');
+              }
+            } else {
+              expect(vis.kind).not.toBe('correct_green');
+              if (inRef) {
+                expect(vis.kind).toBe('answer_red');
+                expect(vis.badge).toBe(picked ? '已选 · 正确答案' : '漏选 · 正确答案');
+              } else if (picked) {
+                expect(vis.kind).toBe('wrong_red');
+                expect(vis.badge).toBe('✕ 选错');
+              } else {
+                expect(vis.kind).toBe('idle');
+              }
+            }
+          }
+        },
+      ),
+      { numRuns: 300 },
     );
   });
 });

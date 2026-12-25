@@ -1,5 +1,7 @@
 export type AnswerStatus = 'unverified' | 'verified';
 export type BlankWriteCode = 'ACCEPTED' | 'VERIFIED_PROTECTED' | 'MISSING_BLANK' | 'EMPTY_BLANK' | 'NON_CONTIGUOUS';
+export type OptionVisualKind = 'idle' | 'selected' | 'correct_green' | 'wrong_red' | 'answer_red';
+export interface OptionVisualState { kind: OptionVisualKind; badge: string; }
 export interface SubmissionResult { state: 'pending_verification' | 'graded'; verdict: 'pending' | 'correct' | 'partial' | 'wrong'; addToWrongBook: boolean; savedPicks: string[]; missed: string[]; message: string; }
 export interface OriginalPageAccess { view: 'clean_crop' | 'spoiler_locked' | 'marked_evidence'; spoilerSafe: boolean; label: string; }
 export interface BlankItem { index: number; value: string; }
@@ -23,6 +25,13 @@ export function evaluateSubmission(picks: readonly string[], refAnswer: readonly
 export const getOriginalPageAccess = (submitted: boolean, hasCleanCrop: boolean): OriginalPageAccess =>
   submitted ? { view: 'marked_evidence', spoilerSafe: true, label: '已交卷：解锁荧光笔原卷证据' }
     : hasCleanCrop ? { view: 'clean_crop', spoilerSafe: true, label: '干净原页（已隐去答案标记）' } : { view: 'spoiler_locked', spoilerSafe: true, label: '防剧透锁定：原卷含荧光笔答案且无干净裁图' };
+export function getOptionVisualState(opt: string, picks: readonly string[], refAnswer: readonly string[] | null, submitted: boolean, verdict: SubmissionResult['verdict'] | null): OptionVisualState {
+  const key = opt.trim().toUpperCase(), picked = normPicks(picks).includes(key), inRef = normPicks(refAnswer).includes(key);
+  if (!submitted || !verdict || verdict === 'pending') return picked ? { kind: 'selected', badge: '已选' } : { kind: 'idle', badge: '' };
+  if (verdict === 'correct') return picked ? { kind: 'correct_green', badge: '✓ 答对' } : { kind: 'idle', badge: '' };
+  if (inRef) return { kind: 'answer_red', badge: picked ? '已选 · 正确答案' : '漏选 · 正确答案' };
+  return picked ? { kind: 'wrong_red', badge: '✕ 选错' } : { kind: 'idle', badge: '' };
+}
 export function validateBlankAnswerWrite(existing: BlankRecord, payload: BlankWritePayload): BlankWriteResult {
   const fail = (code: BlankWriteCode, reason: string): BlankWriteResult => ({ ok: false, code, reason, record: existing, strippedFields: [] });
   if (existing.verified) return fail('VERIFIED_PROTECTED', '已人工核验的答案受保护，拒绝覆盖');
