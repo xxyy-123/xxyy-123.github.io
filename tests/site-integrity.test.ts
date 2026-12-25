@@ -24,11 +24,15 @@ describe('Site integrity, invariants I6-I7, image budget & code-reduction gates'
     expect(totalLines).toBeLessThan(Math.min(1220, Math.floor(BASELINE_FIRST_PARTY_LINES * 0.45)));
   });
 
-  it('B13: header brand mark renders authentic optimized seal image instead of vector blob', () => {
+  it('B13: browser tab favicon and header brand mark use chibi avatar icon instead of old duck or red seal', () => {
     const home = readFileSync(join(DIST, 'index.html'), 'utf8');
     const headerMatch = home.match(/<header[\s\S]*?<\/header>/);
     expect(headerMatch).toBeTruthy();
-    expect(headerMatch![0]).toMatch(/<img[^>]+seal[^>]+\.webp/);
+    expect(headerMatch![0]).toMatch(/<img[^>]+avatar[^>]+\.webp/);
+    expect(home).toContain('/img/favicon-64.png?v=3');
+    expect(home).toContain('/img/favicon.ico?v=3');
+    expect(statSync(join(DIST, 'img', 'favicon-64.png')).size).toBeGreaterThan(2000);
+    expect(statSync(join(DIST, 'img', 'favicon.ico')).size).toBeGreaterThan(2000);
   });
 
   it('contains zero code comments across src/', () => {
