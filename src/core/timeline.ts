@@ -10,6 +10,8 @@ export interface TimelineView {
   page: number; totalPages: number; totalItems: number; startIndex: number; endIndex: number;
   canPrev: boolean; canNext: boolean; empty: boolean; failed: boolean;
 }
+export interface TimelineIndex { buckets: Map<string, TimelineEntry[]>; all: readonly TimelineEntry[]; }
+const EMPTY: readonly TimelineEntry[] = [];
 export const DEFAULT_TIMELINE_ENTRIES: readonly TimelineEntry[] = [
   { time: '18:35', who: '家庭', status: '已完成', text: '周末采购清单' },
   { time: '16:20', who: '工作', status: '处理中', text: '整理评审意见' },
@@ -35,8 +37,7 @@ export function reduceTimeline(state: TimelineState, action: TimelineAction): Ti
   const delta = action.type === 'prev' ? -1 : action.type === 'next' ? 1 : 0;
   return { ...state, page: clampPage(state.page + delta, total, state.pageSize), failed: action.type === 'retry' ? false : state.failed };
 }
-export function selectTimelineView(state: TimelineState): TimelineView {
-  const filtered = filterEntries(state.entries, state.who, state.status);
+const buildView = (filtered: readonly TimelineEntry[], state: Pick<TimelineState, 'page' | 'pageSize' | 'failed'>): TimelineView => {
   const safeSize = Math.max(1, Math.floor(state.pageSize)), totalItems = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / safeSize)), page = clampPage(state.page, totalItems, safeSize);
   const startIndex = (page - 1) * safeSize, items = state.failed ? [] : filtered.slice(startIndex, startIndex + safeSize);
@@ -44,4 +45,22 @@ export function selectTimelineView(state: TimelineState): TimelineView {
     filtered, items, page, totalPages, totalItems, startIndex, endIndex: startIndex + items.length,
     canPrev: !state.failed && page > 1, canNext: !state.failed && page < totalPages, empty: !state.failed && totalItems === 0, failed: state.failed,
   };
+};
+export const selectTimelineView = (state: TimelineState): TimelineView =>
+  buildView(filterEntries(state.entries, state.who, state.status), state);
+export function buildTimelineIndex(entries: readonly TimelineEntry[]): TimelineIndex {
+  const buckets = new Map<string, TimelineEntry[]>();
+  const push = (k: string, e: TimelineEntry): void => { const b = buckets.get(k); if (b) b.push(e); else buckets.set(k, [e]); };
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    push('全部|全部', e); push(`${e.who}|全部`, e); push(`全部|${e.status}`, e); push(`${e.who}|${e.status}`, e);
+  }
+  return { buckets, all: entries };
+}
+export function queryTimelineIndexed(
+  index: TimelineIndex,
+  state: Pick<TimelineState, 'who' | 'status' | 'page' | 'pageSize' | 'failed'>,
+): TimelineView {
+  const filtered = state.who === '全部' && state.status === '全部' ? index.all : (index.buckets.get(`${state.who}|${state.status}`) ?? EMPTY);
+  return buildView(filtered, state);
 }

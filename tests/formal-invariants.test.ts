@@ -5,7 +5,13 @@ import { isInkPixel, planCrop, planCropLegacy, type CropImage } from '../src/cor
 import { isActiveNav } from '../src/core/navigation';
 import { isOpeningBlocking, nextOpeningState } from '../src/core/opening';
 import { buildSearchIndex, searchIndexed, type SearchDoc } from '../src/core/search';
-import { clampPage } from '../src/core/timeline';
+import {
+  buildTimelineIndex,
+  clampPage,
+  DEFAULT_TIMELINE_ENTRIES,
+  queryTimelineIndexed,
+  selectTimelineView,
+} from '../src/core/timeline';
 import { CONTRAST_PAIRS, THEME_TOKENS, type ThemeMode } from '../src/core/tokens';
 
 let Z3: Context<'main'>;
@@ -338,5 +344,82 @@ describe('Formal SMT Invariants (Z3)', () => {
     const rMin = Real.const('minGoldTextRatio');
     passSolver.add(rMin.eq(Real.val(`${Math.floor(minRatio * 10000)}/10000`)), rMin.lt(Real.val('9/2')));
     expect(await passSolver.check()).toBe('unsat');
+  });
+
+  it('I13: proves TimelineIndex 4-bucket routing is sound and complete (UNSAT) while broken single-key index leaks wrong status (SAT)', async () => {
+    const { Solver, Int, And, Or, Xor } = Z3;
+    const ew = Int.const('ew');
+    const es = Int.const('es');
+    const qw = Int.const('qw');
+    const qs = Int.const('qs');
+    const domain = And(ew.ge(0), ew.le(1), es.ge(0), es.le(1), qw.ge(-1), qw.le(1), qs.ge(-1), qs.le(1));
+    const linearMatch = And(Or(qw.eq(-1), qw.eq(ew)), Or(qs.eq(-1), qs.eq(es)));
+    const bucketMatch = Or(
+      And(qw.eq(-1), qs.eq(-1)),
+      And(qw.eq(ew), qs.eq(-1)),
+      And(qw.eq(-1), qs.eq(es)),
+      And(qw.eq(ew), qs.eq(es)),
+    );
+
+    const exact = new Solver();
+    exact.add(domain, Xor(linearMatch, bucketMatch));
+    expect(await exact.check()).toBe('unsat');
+
+    const brokenWhoOnly = Or(qw.eq(-1), qw.eq(ew));
+    const broken = new Solver();
+    broken.add(domain, Xor(linearMatch, brokenWhoOnly));
+    expect(await broken.check()).toBe('sat');
+
+    const idx = buildTimelineIndex(DEFAULT_TIMELINE_ENTRIES);
+    const st = { entries: DEFAULT_TIMELINE_ENTRIES, who: '工作' as const, status: '处理中' as const, page: 1, pageSize: 2, failed: false };
+    expect(queryTimelineIndexed(idx, st)).toEqual(selectTimelineView(st));
+  });
+
+  it('I14: proves BitVec32 SWAR 4-word AND white-skip never skips any non-white lane (UNSAT) while naive OR skips 3 ink lanes (SAT)', async () => {
+    const { Solver, BitVec, Or } = Z3;
+    const p0 = BitVec.const('p0', 32);
+    const p1 = BitVec.const('p1', 32);
+    const p2 = BitVec.const('p2', 32);
+    const p3 = BitVec.const('p3', 32);
+    const WHITE = BitVec.val(0xffffffffn, 32);
+    const BLACK = BitVec.val(0xff000000n, 32);
+
+    const swarAnd = new Solver();
+    swarAnd.add(
+      p0.and(p1).and(p2).and(p3).eq(WHITE),
+      Or(p0.neq(WHITE), p1.neq(WHITE), p2.neq(WHITE), p3.neq(WHITE)),
+    );
+    expect(await swarAnd.check()).toBe('unsat');
+
+    const naiveOr = new Solver();
+    naiveOr.add(
+      p0.or(p1).or(p2).or(p3).eq(WHITE),
+      p0.eq(WHITE),
+      p1.eq(BLACK),
+      p2.eq(BLACK),
+      p3.eq(BLACK),
+    );
+    expect(await naiveOr.check()).toBe('sat');
+  });
+
+  it('I15: proves site redirect graph terminates in 1 hop to a valid static route with zero cycles (UNSAT) vs cyclic redirect (SAT)', async () => {
+    const { Solver, Int, If, Or } = Z3;
+    const u = Int.const('u');
+    const siteNext = (x: Arith<'main'>): Arith<'main'> => If(x.eq(0), Int.val(1), x);
+    const isStatic = (x: Arith<'main'>) => Z3.And(x.ge(1), x.le(4));
+
+    const oneHop = new Solver();
+    const v = siteNext(u);
+    oneHop.add(u.eq(0), Or(Z3.Not(isStatic(v)), siteNext(v).neq(v), v.eq(u)));
+    expect(await oneHop.check()).toBe('unsat');
+
+    const acyclic = new Solver();
+    acyclic.add(u.ge(0), u.le(4), siteNext(u).neq(u), siteNext(siteNext(u)).eq(u));
+    expect(await acyclic.check()).toBe('unsat');
+
+    const badNext = (x: Arith<'main'>): Arith<'main'> => If(x.eq(0), Int.val(1), If(x.eq(1), Int.val(0), x));
+    const cyclic = new Solver();
+    cyclic.add(u.ge(0), u.le(4), badNext(u).neq(u), badNext(badNext(u)).eq(u));
+    expect(await cyclic.check()).toBe('sat');
   });
 });

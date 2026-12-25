@@ -35,10 +35,12 @@ import {
   type SearchDoc,
 } from '../src/core/search';
 import {
+  buildTimelineIndex,
   clampPage,
   createTimelineState,
   DEFAULT_TIMELINE_ENTRIES,
   filterEntries,
+  queryTimelineIndexed,
   reduceTimeline,
   selectTimelineView,
   type TimelineAction,
@@ -607,5 +609,63 @@ describe('B15 expanded gold/goldText token palette WCAG AA compliance', () => {
     expect(checked).toBe(28);
     expect(contrastRatio(THEME_TOKENS.light.paper, THEME_TOKENS.light.gold)).toBeLessThan(4.5);
     expect(contrastRatio(THEME_TOKENS.light.paper, THEME_TOKENS.light.goldText)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('B16 TimelineIndex O(1) bucket exact equivalence & partition conservation', () => {
+  it('queryTimelineIndexed(buildTimelineIndex(entries), state) equals selectTimelineView identically for N in 0..150', () => {
+    fc.assert(
+      fc.property(
+        fc.array(arbEntry, { minLength: 0, maxLength: 150 }),
+        arbWho,
+        arbStatus,
+        fc.integer({ min: -5, max: 30 }),
+        fc.integer({ min: 1, max: 20 }),
+        fc.boolean(),
+        (entries, who, status, page, pageSize, failed) => {
+          const index = buildTimelineIndex(entries);
+          const state: TimelineState = { entries, who, status, page, pageSize, failed };
+          expect(queryTimelineIndexed(index, state)).toEqual(selectTimelineView(state));
+        },
+      ),
+      { numRuns: 250 },
+    );
+  });
+
+  it('conserves total entry counts across all disjoint (who, status) bucket partitions', () => {
+    fc.assert(
+      fc.property(fc.array(arbEntry, { minLength: 0, maxLength: 150 }), (entries) => {
+        const index = buildTimelineIndex(entries);
+        const len = (k: string): number => index.buckets.get(k)?.length ?? 0;
+        const atomicSum = len('工作|已完成') + len('工作|处理中') + len('家庭|已完成') + len('家庭|处理中');
+        expect(atomicSum).toBe(entries.length);
+        expect(len('工作|全部') + len('家庭|全部')).toBe(entries.length);
+        expect(len('全部|已完成') + len('全部|处理中')).toBe(entries.length);
+        expect(len('全部|全部')).toBe(entries.length);
+      }),
+      { numRuns: 200 },
+    );
+  });
+});
+
+describe('B17 SWAR 4-word white-skip exact bit parity', () => {
+  const arbByte = fc.oneof(fc.constant(255), fc.integer({ min: 0, max: 255 }));
+  const arbRgba = fc.tuple(arbByte, arbByte, arbByte, arbByte);
+
+  it('(u0 & u1 & u2 & u3) === -1 iff all 4 RGBA lanes are opaque pure white (255,255,255,255)', () => {
+    fc.assert(
+      fc.property(fc.tuple(arbRgba, arbRgba, arbRgba, arbRgba), (lanes) => {
+        const bytes = new Uint8Array(16);
+        for (let i = 0; i < 4; i++) {
+          const [r, g, b, a] = lanes[i];
+          bytes[i * 4] = r; bytes[i * 4 + 1] = g; bytes[i * 4 + 2] = b; bytes[i * 4 + 3] = a;
+        }
+        const words = new Uint32Array(bytes.buffer);
+        const swarAllWhite = (words[0] & words[1] & words[2] & words[3]) === -1;
+        const exactAllWhite = lanes.every(([r, g, b, a]) => r === 255 && g === 255 && b === 255 && a === 255);
+        expect(swarAllWhite).toBe(exactAllWhite);
+      }),
+      { numRuns: 300 },
+    );
   });
 });
