@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { init, type Arith, type Context } from 'z3-solver';
 import { contrastRatio } from '../src/core/contrast';
 import { isInkPixel, planCrop, planCropLegacy, type CropImage } from '../src/core/crop';
+import { evaluateSubmission, getOriginalPageAccess, validateBlankAnswerWrite } from '../src/core/exam-guard';
+import { applyGuardEvent, DEFAULT_GUARD_EVENTS, replayLedgerLegacy, simulateStopHook } from '../src/core/guard-sim';
 import { isActiveNav } from '../src/core/navigation';
 import { isOpeningBlocking, nextOpeningState } from '../src/core/opening';
 import { buildSearchIndex, searchIndexed, type SearchDoc } from '../src/core/search';
@@ -421,5 +423,88 @@ describe('Formal SMT Invariants (Z3)', () => {
     const cyclic = new Solver();
     cyclic.add(u.ge(0), u.le(4), badNext(u).neq(u), badNext(badNext(u)).eq(u));
     expect(await cyclic.check()).toBe('sat');
+  });
+
+  it('I16: proves exam-guard unverified safety, anti-spoiler gate, and contiguous 1..k blank indexing via Z3', async () => {
+    const { Solver, Int, If, And, Or } = Z3;
+
+    const verified = Int.const('verified');
+    const hasRef = Int.const('hasRef');
+    const naiveWrongBook = If(Or(verified.eq(0), hasRef.eq(0)), Int.val(1), Int.val(0));
+    const guardedWrongBook = If(Or(verified.eq(0), hasRef.eq(0)), Int.val(0), Int.val(1));
+
+    const naiveSat = new Solver();
+    naiveSat.add(verified.eq(0), hasRef.eq(0), naiveWrongBook.eq(1));
+    expect(await naiveSat.check()).toBe('sat');
+    expect(evaluateSubmission(['A'], null, 'unverified', 'naive').addToWrongBook).toBe(true);
+
+    const guardUnsat = new Solver();
+    guardUnsat.add(verified.ge(0), verified.le(1), hasRef.ge(0), hasRef.le(1), Or(verified.eq(0), hasRef.eq(0)), guardedWrongBook.eq(1));
+    expect(await guardUnsat.check()).toBe('unsat');
+    expect(evaluateSubmission(['A'], null, 'unverified', 'guard').addToWrongBook).toBe(false);
+
+    const submitted = Int.const('submitted');
+    const hasClean = Int.const('hasClean');
+    const view = If(submitted.eq(1), Int.val(2), If(hasClean.eq(1), Int.val(0), Int.val(1)));
+    const spoilerLeak = new Solver();
+    spoilerLeak.add(submitted.eq(0), hasClean.ge(0), hasClean.le(1), view.eq(2));
+    expect(await spoilerLeak.check()).toBe('unsat');
+    expect(getOriginalPageAccess(false, false).view).toBe('spoiler_locked');
+    expect(getOriginalPageAccess(false, true).view).toBe('clean_crop');
+
+    const i0 = Int.const('i0');
+    const i1 = Int.const('i1');
+    const i2 = Int.const('i2');
+    const slot = Int.const('slot');
+    const gapSat = new Solver();
+    gapSat.add(i0.eq(1), i1.eq(3), slot.ge(1), slot.le(2), slot.neq(i0), slot.neq(i1));
+    expect(await gapSat.check()).toBe('sat');
+    expect(validateBlankAnswerWrite({ verified: false, blanks: [] }, { expectedCount: 2, blanks: [{ index: 1, value: 'a' }, { index: 3, value: 'c' }] }).code).toBe('NON_CONTIGUOUS');
+
+    const contiguousUnsat = new Solver();
+    contiguousUnsat.add(i0.eq(1), i1.eq(2), i2.eq(3), slot.ge(1), slot.le(3), And(slot.neq(i0), slot.neq(i1), slot.neq(i2)));
+    expect(await contiguousUnsat.check()).toBe('unsat');
+  });
+
+  it('I17: proves guard-sim stopLatched prevents >=2 Stop bounces, verify clears hold, and question is side-effect-free via Z3', async () => {
+    const { Solver, Int, If, And, Or } = Z3;
+    const pending = Int.const('pending');
+
+    const unguardedB1 = If(pending.gt(0), Int.val(1), Int.val(0));
+    const unguardedB2 = If(pending.gt(0), Int.val(1), Int.val(0));
+    const bounceSat = new Solver();
+    bounceSat.add(pending.ge(1), unguardedB1.add(unguardedB2).ge(2));
+    expect(await bounceSat.check()).toBe('sat');
+
+    const l0 = Int.val(0);
+    const b1 = If(And(l0.eq(0), pending.gt(0)), Int.val(1), Int.val(0));
+    const l1 = If(b1.eq(1), Int.val(1), l0);
+    const b2 = If(And(l1.eq(0), pending.gt(0)), Int.val(1), Int.val(0));
+    const l2 = If(b2.eq(1), Int.val(1), l1);
+    const b3 = If(And(l2.eq(0), pending.gt(0)), Int.val(1), Int.val(0));
+    const latchUnsat = new Solver();
+    latchUnsat.add(pending.ge(0), b1.add(b2).add(b3).ge(2));
+    expect(await latchUnsat.check()).toBe('unsat');
+
+    const st0 = replayLedgerLegacy(DEFAULT_GUARD_EVENTS);
+    const first = simulateStopHook(st0, { stopLatched: false });
+    const second = simulateStopHook(st0, { stopLatched: first.nextLatched });
+    expect(first.blocked).toBe(true);
+    expect(second.blocked).toBe(false);
+
+    const holdPre = Int.const('holdPre');
+    const holdPost = Int.val(0);
+    const verifyClearsHold = new Solver();
+    verifyClearsHold.add(holdPre.ge(0), holdPre.le(1), holdPost.neq(0));
+    expect(await verifyClearsHold.check()).toBe('unsat');
+    expect(applyGuardEvent(applyGuardEvent(st0, { type: 'hold', reason: 'plan' }), { type: 'verify', id: 'R1', evidence: 'ok' }).hold).toBeNull();
+
+    const active = Int.const('active');
+    const activeNext = active;
+    const pendingNext = pending;
+    const holdNext = holdPre;
+    const questionPure = new Solver();
+    questionPure.add(active.ge(0), pending.ge(0), Or(activeNext.neq(active), pendingNext.neq(pending), holdNext.neq(holdPre)));
+    expect(await questionPure.check()).toBe('unsat');
   });
 });

@@ -4,10 +4,10 @@ import PageHead from '@/components/PageHead.astro';
 const btn = 'rounded-full border border-border bg-surface-raised px-3.5 py-1.5 text-xs font-medium text-ink transition-all hover:border-gold/60 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45';
 const sel = 'rounded-lg border border-border bg-surface-raised px-3 py-1.5 text-sm text-ink focus:border-brand';
 ---
-<BaseLayout title="多身份时间线 · 交互样例" description="多身份语音时间线离线交互样例：O(1) 分桶索引、切换身份自动回第 1 页、状态机不变量监视、焦点安全重试与小数据集边界验证。" currentPath="/projects/">
+<BaseLayout title="Pulse · 拾笺 · 多身份语音时间线" description="Pulse · 拾笺多身份语音时间线离线交互样例：O(1) 分桶索引、切换身份自动回第 1 页、状态机不变量监视、焦点安全重试与小数据集边界验证。" currentPath="/projects/">
   <div class="mx-auto max-w-3xl space-y-6" data-timeline-lab>
     <div class="flex flex-wrap items-center justify-between gap-3 text-sm"><a href="/projects/timeline/" class="font-medium text-brand hover:text-accent">← 返回项目详情</a><span id="tl-perf" class="rounded-full border border-gold/35 bg-surface-raised px-3 py-0.5 font-mono text-xs tabular-nums text-brand">测速中…</span></div>
-    <PageHead eyebrow="TIMELINE · 分桶索引与状态机验证" title="我的时间线" subtitle="当前展示第 2 页。选择「工作」，观察页码、列表与 O(1) 分桶索引实时耗时。" meta="离线重制 · 虚构数据" />
+    <PageHead eyebrow="PULSE · 拾笺 · 多身份语音时间线" title="拾笺 · 我的时间线" subtitle="Pulse · 拾笺多身份语音时间线离线样例：当前展示第 2 页，选择「工作」观察页码、列表与 O(1) 分桶索引实时耗时。" meta="离线重制 · 虚构数据" />
     <section data-spotlight class="card-craft space-y-4 p-4 sm:p-6">
       <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-paper px-3.5 py-2.5 text-xs"><span id="tl-inv-state" class="font-mono tabular-nums text-ink-muted">N=4 · who=全部 · status=全部 · page=2/2 · failed=false</span><span id="tl-inv-badge" class="rounded-full bg-brand/12 px-2.5 py-0.5 font-mono font-semibold text-brand">1 ≤ page ≤ totalPages ✓</span></div>
       <div class="flex flex-wrap items-end justify-between gap-3">

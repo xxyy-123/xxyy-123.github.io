@@ -11,6 +11,26 @@ import {
   type CropSignals,
 } from '../src/core/crop';
 import {
+  EXAM_GUARD_CASES,
+  evaluateSubmission,
+  getOriginalPageAccess,
+  validateBlankAnswerWrite,
+  type BlankItem,
+} from '../src/core/exam-guard';
+import {
+  applyGuardEvent,
+  auditLedgerLegacy,
+  buildGuardIndex,
+  createGuardState,
+  DEFAULT_GUARD_EVENTS,
+  queryGuardIndexed,
+  replayLedgerLegacy,
+  simulateStopHook,
+  verifyLedgerIntegrity,
+  type GuardEvent,
+  type GuardState,
+} from '../src/core/guard-sim';
+import {
   buildCleanReturnUrl,
   isActiveNav,
   nextRevealState,
@@ -666,6 +686,205 @@ describe('B17 SWAR 4-word white-skip exact bit parity', () => {
         expect(swarAllWhite).toBe(exactAllWhite);
       }),
       { numRuns: 300 },
+    );
+  });
+});
+
+describe('B20 exam-guard unverified safety, anti-spoiler gate, and blank write validation', () => {
+  const arbChoice = fc.constantFrom('A', 'B', 'C', 'D', 'a', 'b');
+  const arbPicks = fc.array(arbChoice, { minLength: 0, maxLength: 6 });
+
+  it('guard mode never adds unverified/empty-ref submissions to Wrong Book while naive mode does', () => {
+    fc.assert(
+      fc.property(
+        arbPicks,
+        fc.oneof(fc.constant(null), fc.constant<readonly string[]>([]), fc.array(arbChoice, { minLength: 1, maxLength: 4 })),
+        fc.constantFrom<'unverified' | 'verified'>('unverified', 'verified'),
+        (picks, ref, status) => {
+          const isUnready = status === 'unverified' || !ref || ref.length === 0;
+          const guarded = evaluateSubmission(picks, ref, status, 'guard');
+          const naive = evaluateSubmission(picks, ref, status, 'naive');
+          if (isUnready) {
+            expect(guarded.state).toBe('pending_verification');
+            expect(guarded.verdict).toBe('pending');
+            expect(guarded.addToWrongBook).toBe(false);
+            expect(naive.state).toBe('graded');
+            expect(naive.verdict).toBe('wrong');
+            expect(naive.addToWrongBook).toBe(true);
+          } else {
+            expect(guarded).toEqual(naive);
+            expect(guarded.state).toBe('graded');
+            expect(guarded.addToWrongBook).toBe(guarded.verdict !== 'correct');
+          }
+        },
+      ),
+      { numRuns: 250 },
+    );
+  });
+
+  it('getOriginalPageAccess never leaks marked_evidence before submission', () => {
+    fc.assert(
+      fc.property(fc.boolean(), fc.boolean(), (submitted, hasClean) => {
+        const access = getOriginalPageAccess(submitted, hasClean);
+        expect(access.spoilerSafe).toBe(true);
+        if (!submitted) {
+          expect(access.view).not.toBe('marked_evidence');
+          expect(access.view).toBe(hasClean ? 'clean_crop' : 'spoiler_locked');
+        } else {
+          expect(access.view).toBe('marked_evidence');
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it('validateBlankAnswerWrite enforces all 6 write invariants across arbitrary blank payloads', () => {
+    const arbBlank: fc.Arbitrary<BlankItem> = fc.record({
+      index: fc.integer({ min: 0, max: 6 }),
+      value: fc.oneof(fc.constant(''), fc.constant('   '), fc.stringMatching(/^[a-z0-9_+ ]{1,8}$/)),
+    });
+    fc.assert(
+      fc.property(
+        fc.boolean(),
+        fc.integer({ min: 1, max: 4 }),
+        fc.array(arbBlank, { minLength: 0, maxLength: 5 }),
+        fc.boolean(),
+        (verified, expectedCount, blanks, withStudentFields) => {
+          const existing = { verified, blanks: [{ index: 1, value: 'keep' }] };
+          const extraFields = withStudentFields ? { studentAnswer: 'leak', studentId: 's1' } : undefined;
+          const res = validateBlankAnswerWrite(existing, { expectedCount, blanks, extraFields });
+          if (verified) {
+            expect(res.ok).toBe(false);
+            expect(res.code).toBe('VERIFIED_PROTECTED');
+            expect(res.record).toBe(existing);
+          } else if (blanks.length < expectedCount) {
+            expect(res.ok).toBe(false);
+            expect(res.code).toBe('MISSING_BLANK');
+          } else if (blanks.some((b) => b.value.trim().length === 0)) {
+            expect(res.ok).toBe(false);
+            expect(res.code).toBe('EMPTY_BLANK');
+          } else {
+            const sortedIdx = blanks.map((b) => b.index).sort((a, b) => a - b);
+            const contiguous = sortedIdx.length === expectedCount && sortedIdx.every((v, i) => v === i + 1);
+            if (!contiguous) {
+              expect(res.ok).toBe(false);
+              expect(res.code).toBe('NON_CONTIGUOUS');
+            } else {
+              expect(res.ok).toBe(true);
+              expect(res.code).toBe('ACCEPTED');
+              expect(res.record.verified).toBe(false);
+              expect(res.record.blanks.map((b) => b.index)).toEqual(Array.from({ length: expectedCount }, (_, i) => i + 1));
+              expect(res.strippedFields).toEqual(withStudentFields ? ['studentAnswer', 'studentId'] : []);
+              expect('studentAnswer' in res.record).toBe(false);
+            }
+          }
+        },
+      ),
+      { numRuns: 250 },
+    );
+    expect(EXAM_GUARD_CASES).toHaveLength(6);
+    for (const c of EXAM_GUARD_CASES) {
+      const res = validateBlankAnswerWrite(c.existing, c.payload);
+      expect(res.ok).toBe(c.expectedOk);
+      expect(res.code).toBe(c.expectedCode);
+    }
+    const filterCase = validateBlankAnswerWrite(EXAM_GUARD_CASES[5].existing, EXAM_GUARD_CASES[5].payload);
+    expect(filterCase.strippedFields).toEqual(['studentAnswer', 'studentId']);
+  });
+});
+
+describe('B21 guard-sim ledger invariants, stop-hook latch, tamper detection, and indexed audit parity', () => {
+  const arbId = fc.constantFrom('R1', 'R2', 'R3', 'R4', 'R5');
+  const arbNonEmpty = fc.stringMatching(/^[a-zA-Z0-9_-]{1,16}$/);
+  const arbGuardEvent: fc.Arbitrary<GuardEvent> = fc.oneof(
+    arbNonEmpty.map((goal) => ({ type: 'init' as const, goal })),
+    fc.tuple(arbId, arbNonEmpty).map(([id, text]) => ({ type: 'add' as const, id, text })),
+    arbNonEmpty.map((text) => ({ type: 'question' as const, text })),
+    fc.tuple(arbId, fc.constantFrom('R6', 'R7', 'R8'), arbNonEmpty).map(([oldId, newId, text]) => ({ type: 'replace' as const, oldId, newId, text })),
+    arbId.map((id) => ({ type: 'revoke' as const, id })),
+    fc.tuple(arbId, arbNonEmpty).map(([id, evidence]) => ({ type: 'verify' as const, id, evidence })),
+    arbId.map((id) => ({ type: 'reopen' as const, id })),
+    arbNonEmpty.map((reason) => ({ type: 'hold' as const, reason })),
+    fc.constant({ type: 'resume' as const }),
+  );
+
+  it('question never mutates rules or hold; replace archives oldId & resets newId evidence; verify clears hold', () => {
+    fc.assert(
+      fc.property(fc.array(arbGuardEvent, { minLength: 1, maxLength: 25 }), arbNonEmpty, arbNonEmpty, (events, qText, evText) => {
+        const base = replayLedgerLegacy([...DEFAULT_GUARD_EVENTS, ...events]);
+        const afterQ = applyGuardEvent(base, { type: 'question', text: qText });
+        expect(afterQ.rules).toEqual(base.rules);
+        expect(afterQ.hold).toBe(base.hold);
+        expect(afterQ.goal).toBe(base.goal);
+        expect(afterQ.history).toHaveLength(base.history.length + 1);
+
+        const held = applyGuardEvent(base, { type: 'hold', reason: 'planning' });
+        expect(held.hold).toBe('planning');
+        const activeRule = held.rules.find((r) => r.status === 'active');
+        if (activeRule) {
+          const verified = applyGuardEvent(held, { type: 'verify', id: activeRule.id, evidence: evText });
+          expect(verified.hold).toBeNull();
+          expect(verified.rules.find((r) => r.id === activeRule.id)?.evidence).toBe(evText.trim());
+
+          const freshId = `N_${base.rules.length + 1}`;
+          const replaced = applyGuardEvent(verified, { type: 'replace', oldId: activeRule.id, newId: freshId, text: 'updated' });
+          expect(replaced.rules.find((r) => r.id === activeRule.id)?.status).toBe('replaced');
+          const inserted = replaced.rules.find((r) => r.id === freshId);
+          expect(inserted?.status).toBe('active');
+          expect(inserted?.evidence).toBe('');
+        }
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it('stopLatched guarantees at most 1 Stop block across repeated stop attempts', () => {
+    fc.assert(
+      fc.property(
+        fc.array(arbGuardEvent, { minLength: 0, maxLength: 20 }),
+        fc.integer({ min: 2, max: 8 }),
+        fc.boolean(),
+        (events, attempts, useHold) => {
+          const st = replayLedgerLegacy([...DEFAULT_GUARD_EVENTS, ...events]);
+          let latched = false;
+          let blocks = 0;
+          for (let i = 0; i < attempts; i++) {
+            const res = simulateStopHook(st, { stopLatched: latched, useHold });
+            if (res.blocked) blocks++;
+            latched = res.nextLatched;
+          }
+          expect(blocks).toBeLessThanOrEqual(1);
+          const cont = simulateStopHook(st, { continuationActive: true, stopLatched: false });
+          expect(cont.blocked).toBe(false);
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+
+  it('verifyLedgerIntegrity catches tampering (exitCode 2) and queryGuardIndexed equals auditLedgerLegacy identically', () => {
+    expect(verifyLedgerIntegrity(createGuardState())).toEqual({ ok: true, exitCode: 0 });
+    fc.assert(
+      fc.property(fc.array(arbGuardEvent, { minLength: 1, maxLength: 30 }), (events) => {
+        const fullEvents = [...DEFAULT_GUARD_EVENTS, ...events];
+        const state = replayLedgerLegacy(fullEvents);
+        expect(verifyLedgerIntegrity(state)).toEqual({ ok: true, exitCode: 0 });
+        expect(queryGuardIndexed(buildGuardIndex(state))).toEqual(auditLedgerLegacy(fullEvents));
+
+        const tamperedHold: GuardState = { ...state, hold: state.hold === null ? 'forged' : null };
+        expect(verifyLedgerIntegrity(tamperedHold).ok).toBe(false);
+        expect(verifyLedgerIntegrity(tamperedHold).exitCode).toBe(2);
+
+        if (state.rules.length > 0) {
+          const tamperedRules: GuardState = {
+            ...state,
+            rules: state.rules.map((r, i) => (i === 0 ? { ...r, evidence: `${r.evidence}_forged` } : r)),
+          };
+          expect(verifyLedgerIntegrity(tamperedRules).ok).toBe(false);
+          expect(verifyLedgerIntegrity(tamperedRules).exitCode).toBe(2);
+        }
+      }),
+      { numRuns: 200 },
     );
   });
 });

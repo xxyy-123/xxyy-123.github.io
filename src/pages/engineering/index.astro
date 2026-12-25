@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHead from '@/components/PageHead.astro';
-const METRICS = [['3 × 100×+', '三大核心引擎百倍提速', '裁图行索引（632×–644×）、倒排搜索（389×–432×）与时间线分桶（841×–904×）'], ['-60.5%', '自写源码行数净减', '全站自写代码从 2,754 行精简至 1,089 行，手写样式 38 行零注释高内聚'], ['18 / 18', '缺陷与不变量全转自测', '18 项历史缺陷、算法等价与字节位并行边界由 fast-check 随机自测把关'], ['15 / 15', 'Z3 形式化证明闭环', 'Z3 SMT 求解器无反例证明安全边界（I1–I15），并自动构造旧版反例']] as const;
+const METRICS = [['4 × 100×+', '四大核心引擎百倍提速', '裁图行索引（565×–618×）、倒排搜索（382×–472×）、时间线分桶（840×–897×）与账本快照索引（36,233×）'], ['-52.3%', '自写源码行数净减', '全站自写源码从 2,754 行精简至 1,314 行（保留 4 套交互实验室），自定义样式仅 38 行'], ['53 / 53', '自动化测试全绿守护', '30 项 fast-check 随机属性测试 + 15 项 Z3 形式化证明 + 8 项构建产物与隐私门禁'], ['15 + 2', '不变量形式化与闭环证明', '15 项由 Z3 求解器无反例证明（I1–I5, I8–I17），2 项（I6–I7）由构建产物闭环校验']] as const;
 const BUG_PBTS = [
   ['01', '红笔批注漏检', '旧版仅判 R ≤ 155 漏掉鲜红批注', '感知亮度加权判定 + RGB/Alpha 边界 PBT'], ['02', '初始裁框越界', 'initialWidth > width 时静默超宽', '严格边界校验，证明 1 ≤ width ≤ W'], ['03', '裁图逐像素重扫', '每次点击重扫 573,600 像素', 'indexInkRows 预索引与全扫描 100% 等价'],
   ['04', '时间线重置越界', 'N=2 重置硬编码 page=2 显空页', 'clampPage 保证 1 ≤ page ≤ totalPages'], ['05', '重试按钮丢焦点', '重渲染销毁按钮导致焦点掉回 body', '重试后显式恢复焦点至列表容器'], ['06', '搜索高亮注入风险', '高亮拼接字符串缺少统一转义边界', '结构化分段高亮 + HTML 特殊字符转义 PBT'],
@@ -9,24 +9,28 @@ const BUG_PBTS = [
   ['10', '显隐状态卡死透明', '监听漏触发时内容永久滞留不可见', '单调显隐状态机 + 减动效直达可见'], ['11', '分类页 404 死链', '指向 /categories/ 的链接缺少落地页', '构建后闭环路由扫描保证 0 死链'], ['12', '开场遮罩死锁', '动画异常时遮罩阻断页面点击交互', 'OpeningFSM ≤2 步必达非阻塞 done + 超时'],
   ['13', '图片与图标失真', '大图超 300KB 且图标资源不一致', 'Sharp WebP <120KB + 品牌图一致性守卫'], ['14', '搜索线性扫描瓶颈', '文档增长时全文逐字符线性遍历', '2-gram 倒排索引与线性搜索 100% 等价'], ['15', '装饰金字对比度低', '浅底直接用古金 #B8863B 仅 3.2:1', '分离边框金 --gold 与正文金 --gold-text ≥4.5:1'],
   ['16', '时间线线性筛选', '每次翻页重复全量过滤条目列表', '4 桶 O(1) 索引与线性筛选 100% 等价守恒'], ['17', 'SWAR 白像素跳扫', '逐像素扫描空白行吞吐受限', '4 字位与 (u0&u1&u2&u3)===-1 零误跳'], ['18', '重定向图环路风险', '旧链接映射可能成环或指向死链', '静态重定向 1 跳终结且零环路证明'],
+  ['19', '隐私与闭源防泄漏', '构建产物意外带入邮箱/本地路径/闭源码', '全站 dist 静态扫描零 PII 与零源码泄漏'], ['20', '真题工坊写入守卫', '待核验作答误入错题本或填空跳号覆写', '6 条填空校验 + 交卷前荧光笔原页硬锁 PBT'], ['21', '事件账本防篡改与防循环', 'JSON 覆写难辨真伪且 Stop 钩子易误锁', '事件重放深比较校验 + hold/resume 与三层防循环'],
 ] as const;
 const PROOFS = [
-  ['红墨、裁框与 SWAR (I1-I3, I14)', 'rgb(200,10,10) · BitVec32', 'Z3 证明感知亮度无红墨漏检、gap≥2 严分裁切线、1≤width≤W 且 4-word AND 零误跳。', '/projects/demo/', '去裁图实验室验证 →'],
-  ['时间线分页与分桶 (I4-I5, I13)', 'N=2, page=2 · 4-Bucket', 'Z3 归纳证明 1≤page≤tp、切片完备互斥，且 4 桶 O(1) 路由与线性筛选严格等价。', '/projects/timeline-demo/', '去时间线样例复现 →'],
-  ['路由、索引与无环 (I6-I8, I11, I15)', '/tag vs /tags · 2-gram', 'Z3 证明段边界无碰撞、2-gram 倒排对长度≥2 子串零漏召回且重定向图 1 跳无环。', '/categories/', '访问站内分类页 →'],
-  ['双主题与开场活性 (I9-I10, I12)', '2.83<4.5 · #B8863B', 'Z3 证明明暗 28 组色对（含 goldText）≥4.5:1 且开场状态机绝不死锁。', '/about/', '切换主题与重播开场 →'],
+  ['红墨、裁框与 SWAR (I1–I3, I14)', 'rgb(200,10,10) · BitVec32', 'Z3 证明感知亮度无红墨漏检、gap≥2 严分裁切线、1≤width≤W 且 4-word AND 零误跳。', '/projects/demo/', '去裁图实验室验证 →'],
+  ['时间线分页与分桶 (I4–I5, I13)', 'N=2, page=2 · 4-Bucket', 'Z3 归纳证明 1≤page≤tp、切片完备互斥，且 4 桶 O(1) 路由与线性筛选严格等价。', '/projects/timeline-demo/', '去时间线样例复现 →'],
+  ['路由、索引与无环 (Z3: I8, I11, I15 · 产物: I6–I7)', '/tag vs /tags · 2-gram', 'Z3 证明段边界无碰撞、2-gram 倒排对长度≥2 子串零漏召回且重定向 1 跳无环；构建产物闭环校验 I6–I7 零 404 与索引一致。', '/categories/', '访问站内分类页 →'],
+  ['双主题与开场活性 (I9–I10, I12)', '2.83<4.5 · #B8863B', 'Z3 证明明暗 28 组色对（含 goldText）≥4.5:1 且开场状态机绝不死锁。', '/about/', '切换主题与重播开场 →'],
+  ['真题待核验与写入隔离 (I16)', '待核验隔离 · 6 条守卫', 'Z3 证明未核验答案永不写入错题集、已核验真值不被缺空/跳号覆盖、交卷前锁剧透图。', '/projects/exam-demo/', '去真题守卫实验 →'],
+  ['Agent 账本与三层防循环 (I17)', 'history[] · stopLatched', 'Z3 证明事件溯源篡改必触发退出码 2、hold/resume 解除规划误锁且三层防循环必终止。', '/projects/guard-demo/', '去门禁账本实验 →'],
 ] as const;
+const GATE_IDS = new Set(['11', '13', '19']);
 ---
-<BaseLayout title="工程质量与验证" description="xxyy-blog 重构工程展板：三大核心引擎百倍提速、代码精简账本、18 项缺陷属性测试与 15 项 Z3 形式化证明。" currentPath="/engineering/" showProgress={true}>
+<BaseLayout title="工程质量与验证" description="xxyy-blog 重构工程展板：四大核心引擎百倍提速、代码精简账本、21 条自动化校验与 15+2 项不变量证明。" currentPath="/engineering/" showProgress={true}>
   <div class="space-y-12">
-    <PageHead eyebrow="ENGINEERING · 可验证的高定工艺" title="把每个修过的坑，写成可复现的验证" subtitle="所有交互实验室、三大百倍索引引擎、开场状态机与配色令牌均抽取自纯函数核心，由 18 项随机属性测试与 15 项 Z3 形式化证明联合把关。"><div class="flex shrink-0 flex-wrap gap-2"><a href="/projects/demo/" class="btn-sheen rounded-full bg-brand px-4 py-2 text-xs font-medium text-brand-ink hover:opacity-95 active:scale-[0.98]">裁图实验室 →</a><a href="/projects/timeline-demo/" class="rounded-full border border-gold/40 bg-surface-raised px-4 py-2 text-xs font-medium text-ink hover:border-brand/50 active:scale-[0.98]">时间线样例 →</a></div></PageHead>
+    <PageHead eyebrow="ENGINEERING · 可验证的工程工艺" title="把每个修过的坑，写成可复现的验证" subtitle="四套项目逻辑实验、四大百倍索引引擎、开场状态机与配色令牌均抽取自纯函数核心，由 30 项随机属性测试、15 项 Z3 形式化证明与 8 项构建产物门禁联合把关。"><div class="flex shrink-0 flex-wrap gap-2"><a href="/projects/demo/" class="btn-sheen rounded-full bg-brand px-3.5 py-2 text-xs font-medium text-brand-ink hover:opacity-95 active:scale-[0.98]">裁图实验 →</a><a href="/projects/guard-demo/" class="rounded-full border border-gold/40 bg-surface-raised px-3.5 py-2 text-xs font-medium text-ink hover:border-brand/50 active:scale-[0.98]">账本门禁 →</a><a href="/projects/exam-demo/" class="rounded-full border border-gold/40 bg-surface-raised px-3.5 py-2 text-xs font-medium text-ink hover:border-brand/50 active:scale-[0.98]">真题守卫 →</a><a href="/projects/timeline-demo/" class="rounded-full border border-gold/40 bg-surface-raised px-3.5 py-2 text-xs font-medium text-ink hover:border-brand/50 active:scale-[0.98]">时间线 →</a></div></PageHead>
     <section aria-label="核心指标" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{METRICS.map(([v, l, n]) => <article data-spotlight class="card-craft card-lift space-y-2 p-5"><p class="font-mono text-3xl font-bold tracking-tight tabular-nums text-brand">{v}</p><h2 class="font-serif text-sm font-bold text-ink">{l}</h2><p class="text-xs leading-relaxed text-ink-muted">{n}</p></article>)}</section>
     <section class="space-y-4">
-      <div><p class="font-mono text-xs text-gold-text">01 / 历史缺陷与不变量 → 属性测试映射</p><h2 class="mt-1 font-serif text-2xl font-bold text-ink">18 项边界闭环守护</h2></div>
-      <div class="grid gap-3 md:grid-cols-3">{BUG_PBTS.map(([id, title, bug, guard]) => <article data-spotlight class="card-craft space-y-1.5 p-4"><div class="flex items-center justify-between gap-2"><h3 class="font-serif text-sm font-bold text-ink"><span class="mr-1.5 font-mono text-xs text-gold-text">{id}</span>{title}</h3><span class="shrink-0 rounded-full bg-brand/12 px-2 py-0.5 font-mono text-[10px] font-medium text-brand">PBT ✓</span></div><p class="text-xs leading-relaxed text-ink-muted"><strong class="font-medium text-ink">问题：</strong>{bug}</p><p class="text-xs leading-relaxed text-ink-muted"><strong class="font-medium text-brand">守护：</strong>{guard}</p></article>)}</div>
+      <div><p class="font-mono text-xs text-gold-text">01 / 21 条踩坑记录 → 自动化校验</p><h2 class="mt-1 font-serif text-2xl font-bold text-ink">21 项边界闭环守护</h2></div>
+      <div class="grid gap-3 md:grid-cols-3">{BUG_PBTS.map(([id, title, bug, guard]) => <article data-spotlight class="card-craft space-y-1.5 p-4"><div class="flex items-center justify-between gap-2"><h3 class="font-serif text-sm font-bold text-ink"><span class="mr-1.5 font-mono text-xs text-gold-text">{id}</span>{title}</h3><span class:list={['shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-medium', GATE_IDS.has(id) ? 'bg-gold/15 text-gold-text' : id === '18' ? 'bg-accent/12 text-accent' : 'bg-brand/12 text-brand']}>{GATE_IDS.has(id) ? '产物门禁 ✓' : id === '18' ? 'Z3 证明 ✓' : 'PBT ✓'}</span></div><p class="text-xs leading-relaxed text-ink-muted"><strong class="font-medium text-ink">问题：</strong>{bug}</p><p class="text-xs leading-relaxed text-ink-muted"><strong class="font-medium text-brand">守护：</strong>{guard}</p></article>)}</div>
     </section>
     <section class="space-y-4">
-      <div><p class="font-mono text-xs text-gold-text">02 / Z3 SMT 形式化证明（I1–I15）</p><h2 class="mt-1 font-serif text-2xl font-bold text-ink">旧版真实反例构造与安全边界证明</h2></div>
+      <div><p class="font-mono text-xs text-gold-text">02 / Z3 SMT 形式化证明（15 项）+ 构建产物校验（2 项）</p><h2 class="mt-1 font-serif text-2xl font-bold text-ink">旧版真实反例构造与安全边界证明</h2></div>
       <div class="grid gap-4 md:grid-cols-2">{PROOFS.map(([title, witness, desc, href, cta]) => <article data-spotlight class="card-craft flex flex-col justify-between gap-3 p-5"><div class="space-y-2"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif text-base font-bold text-ink">{title}</h3><code class="rounded-md border border-accent/35 bg-accent/10 px-2 py-0.5 font-mono text-xs text-accent">{witness}</code></div><p class="text-xs leading-relaxed text-ink-muted">{desc}</p></div><a href={href} class="inline-flex items-center text-xs font-medium text-brand hover:text-accent">{cta}</a></article>)}</div>
     </section>
   </div>

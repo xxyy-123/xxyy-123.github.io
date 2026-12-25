@@ -1,14 +1,14 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-const STATS = [['约 18 秒', '一次无人补图的云端复测', '第 10 题右侧截断。两次请求分别用时 6.920 和 8.758 秒，合计另含处理与上传时间。早期串题与跨页修复由人工补传。'], ['10 / 12', '智果开发预览检出的缺损图', '12 道原创题各有一张完整图和一张缺损图，人工打乱送测。早期本地规则检出 4 张。两者在完整图上均无误报。智果漏掉的两张都含邻题，一张无结果，一张误判完整。'], ['41 → 26 步', '同组 12 题的浏览器脚本对照', '直接框选 27 次点击、14 次拖拽，辅助流程只需 26 次点击。操作数减少 36.6%，教师实际用时仍待测量。']] as const;
+const STATS = [['约 18 秒', '一次无人补图的云端复测', '第 10 题右侧截断。两次请求分别用时 6.920 和 8.758 秒，合计另含处理与上传时间。早期串题与跨页修复由人工补传。'], ['10 / 12', '云端复核开发预览检出的缺损图', '12 道原创题各有一张完整图和一张缺损图，人工打乱送测。早期本地规则检出 4 张。两者在完整图上均无误报。云端复核漏掉的两张都含邻题，一张无结果，一张误判完整。'], ['41 → 26 步', '同组 12 题的浏览器脚本对照', '直接框选 27 次点击、14 次拖拽，辅助流程只需 26 次点击。操作数减少 36.6%，教师实际用时仍待测量。']] as const;
 const ARCH = [['01', '本地定位', 'RapidOCR 与版面分析找到题号、题框和可能的续页。'], ['02', '云端复核', '华为云 AgentArts 对照原页、裁图和可选邻页，返回缺失项、依据及置信度。'], ['03', '本地重裁', '检查题框边界，发现邻题时可否决模型判断。修复图还需再次核验。'], ['04', '教师终审', '教师可退回题目，另行核对答案来源。另一次 29 页长卷经人工修订收录 99 题，教师版附 3 条已采用答案。']] as const;
 const TABS = ['01　漏掉选项', '02　混入邻题', '03　解答同行', '04　解答另起行'] as const;
 const pill = 'rounded-full border border-border bg-surface-raised px-3 py-1.5 text-xs font-medium text-ink-muted transition-all hover:border-gold/60 hover:text-ink active:scale-[0.98]';
 ---
-<BaseLayout title="试卷复核助手 · 裁图实验室" description="扫描试卷入库前的离线裁图实验室：重绘样题、感知亮度墨迹检测、红笔批注对照与项目实测。" currentPath="/projects/" showProgress={true}>
+<BaseLayout title="见微审题 · 裁图复核实验室" description="扫描试卷入库前的离线裁图实验室：重绘样题、感知亮度墨迹检测、红笔批注对照与项目实测。" currentPath="/projects/" showProgress={true}>
   <div id="intro" class="space-y-11">
     <div class="flex flex-wrap items-center justify-between gap-3 text-sm"><a href="/projects/review/" class="font-medium text-brand hover:text-accent">← 项目详情</a><nav aria-label="页内导航" class="flex flex-wrap gap-4 text-xs font-medium text-ink-muted"><a href="#lab" class="hover:text-ink">裁图实验</a><a href="#proof" class="hover:text-ink">验证结果</a><a href="#design" class="hover:text-ink">技术分工</a></nav></div>
-    <section class="space-y-3"><p class="font-mono text-xs tracking-wider text-gold-text uppercase">REVIEW · AI 辅助开发 · 教育应用</p><h1 class="font-serif text-3xl font-bold tracking-tight text-ink sm:text-4xl">选项只到 C，<em class="brush-underline not-italic text-accent">谁发现少了 D？</em></h1><p class="max-w-2xl text-base leading-relaxed text-ink-muted">扫描试卷入库前，智果对照原卷找出缺项，本地程序重新裁图。老师核对修复结果，再单独确认参考答案。</p></section>
+    <section class="space-y-3"><p class="font-mono text-xs tracking-wider text-gold-text uppercase">JIANWEI · 见微审题 · 全权负责</p><h1 class="font-serif text-3xl font-bold tracking-tight text-ink sm:text-4xl">选项只到 C，<em class="brush-underline not-italic text-accent">谁发现少了 D？</em></h1><p class="max-w-2xl text-base leading-relaxed text-ink-muted">扫描试卷入库前，华为云 AgentArts（智果）对照原卷找出缺项，本地程序重新裁图。老师核对修复结果，再单独确认参考答案。</p></section>
     <section id="lab" data-crop-lab data-spotlight class="card-craft space-y-4 p-4 sm:p-6">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3"><div class="flex flex-wrap items-center gap-2.5"><strong class="font-serif text-base text-ink">裁图实验室</strong><span class="rounded-full border border-border bg-paper px-2.5 py-0.5 text-xs text-ink-muted">离线演示 · 重绘样题</span></div><span id="crop-perf" class="rounded-full border border-gold/35 bg-surface-raised px-3 py-1 font-mono text-xs tabular-nums text-brand">测速中…</span></div>
       <div class="flex flex-wrap items-center justify-between gap-2.5">
@@ -21,12 +21,12 @@ const pill = 'rounded-full border border-border bg-surface-raised px-3 py-1.5 te
       </div>
     </section>
     <section id="proof" class="space-y-4"><div><p class="font-mono text-xs text-gold-text">01 / 项目实测</p><h2 class="mt-1 font-serif text-2xl font-bold text-ink">模型能找到缺项，也会漏看下一题。</h2></div><div class="grid gap-4 md:grid-cols-3">{STATS.map(([m, h, b]) => <article data-spotlight class="card-craft space-y-2 p-5"><p class="font-mono text-2xl font-bold tabular-nums text-brand">{m}</p><h3 class="font-serif text-base font-bold text-ink">{h}</h3><p class="text-sm leading-relaxed text-ink-muted">{b}</p></article>)}</div></section>
-    <section id="design" class="space-y-4"><div><p class="font-mono text-xs text-gold-text">02 / 参赛系统架构</p><h2 class="mt-1 font-serif text-2xl font-bold text-ink">谁决定一道题可以入库？</h2></div><div class="grid gap-4 sm:grid-cols-2">{ARCH.map(([n, t, d]) => <article data-spotlight class="card-craft flex gap-3.5 p-5"><span class="pt-1 font-mono text-xs font-semibold text-gold-text">{n}</span><div class="space-y-1"><h3 class="font-serif text-base font-bold text-ink">{t}</h3><p class="text-sm leading-relaxed text-ink-muted">{d}</p></div></article>)}</div><div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs text-ink-muted"><span>AI 辅助开发 / 本页使用预设判断与标注，浏览器执行实际裁切。无在线推理。</span><a href="#intro" class="font-medium text-brand hover:text-accent">回到顶部 ↑</a></div></section>
+    <section id="design" class="space-y-4"><div><p class="font-mono text-xs text-gold-text">02 / 系统分工与架构</p><h2 class="mt-1 font-serif text-2xl font-bold text-ink">谁决定一道题可以入库？</h2></div><div class="grid gap-4 sm:grid-cols-2">{ARCH.map(([n, t, d]) => <article data-spotlight class="card-craft flex gap-3.5 p-5"><span class="pt-1 font-mono text-xs font-semibold text-gold-text">{n}</span><div class="space-y-1"><h3 class="font-serif text-base font-bold text-ink">{t}</h3><p class="text-sm leading-relaxed text-ink-muted">{d}</p></div></article>)}</div><div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs text-ink-muted"><span>AI 辅助开发 / 本页使用预设判断与标注，浏览器执行实际裁切。无在线推理。</span><a href="#intro" class="font-medium text-brand hover:text-accent">回到顶部 ↑</a></div></section>
   </div>
   <script>
     import { indexInkRows, planCropIndexed, planCropLegacy, type CropPlan, type CropSignals } from '@/core/crop';
     const CASES = [
-      ['第 10 题 · 案例回放', '题干和 D 项被截断', '首轮智果对照原页，发现题干末尾和 D 项都在裁框外。本页用重绘样题测量墨迹边界，尺寸可随字体变化。', '向右扩框 →', '四个选项已齐', '历史二轮复核判为完整。找回 D 只说明它出现在原卷，正确答案需要老师核实。'],
+      ['第 10 题 · 案例回放', '题干和 D 项被截断', '首轮云端复核对照原页，发现题干末尾和 D 项都在裁框外。本页用重绘样题测量墨迹边界，尺寸可随字体变化。', '向右扩框 →', '四个选项已齐', '历史二轮复核判为完整。找回 D 只说明它出现在原卷，正确答案需要老师核实。'],
       ['邻题检测 · 模拟', '模型判完整，框内却有第 11 题', '第 10 题的选项确实齐全，但下一题也在框里。本地版面检查应拦截这个结果。', '收紧下沿 →', '第 11 题已移出', '对照裁框检查题干和选项。原项目的这类早期案例手动补传复核。'],
       ['跨页续问 · 模拟', '解答与续问在同一行', '如果直接删掉最后一行，就会把第（2）问一起删掉。试试生成学生版。', '尝试生成学生版 →', '转人工，暂停导出', '解答与题干共用一行，无法按整行安全裁除。请老师核对原页并手工划分。'],
       ['跨页续问 · 模拟', '参考解答独占一行', '已知解答起始行位置，裁掉这一行，保留上方两问。', '生成学生版 →', '两问保留，解答已裁掉', '下载的 PNG 只包含实线框内的像素。这里用的是预先标注的行位置，真实试卷仍需老师检查。'],

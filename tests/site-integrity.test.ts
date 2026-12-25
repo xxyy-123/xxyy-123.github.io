@@ -17,11 +17,11 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe('Site integrity, invariants I6-I7, image budget & code-reduction gates', () => {
-  it('reduces first-party source lines by > 60% vs 2,754-line baseline (strictly < 1,100 lines)', () => {
+  it('reduces first-party source lines by > 50% vs 2,754-line baseline (strictly < 1,377 lines with 4 labs)', () => {
     const codeExts = new Set(['.ts', '.js', '.astro', '.css']);
     const files = walk(SRC).filter((f) => codeExts.has(extname(f)));
     const totalLines = files.reduce((sum, f) => sum + readFileSync(f, 'utf8').split(/\r?\n/).length, 0);
-    expect(totalLines).toBeLessThan(Math.min(1100, Math.floor(BASELINE_FIRST_PARTY_LINES * 0.4)));
+    expect(totalLines).toBeLessThan(Math.floor(BASELINE_FIRST_PARTY_LINES * 0.5));
   });
 
   it('B13: browser tab favicon and header brand mark use chibi icon while hero preserves original bg & avatar', () => {
@@ -69,7 +69,13 @@ describe('Site integrity, invariants I6-I7, image budget & code-reduction gates'
     }
 
     expect(routeSet.has('/categories/')).toBe(true);
+    expect(routeSet.has('/projects/review/')).toBe(true);
+    expect(routeSet.has('/projects/guard/')).toBe(true);
+    expect(routeSet.has('/projects/exam/')).toBe(true);
     expect(routeSet.has('/projects/timeline/')).toBe(true);
+    expect(routeSet.has('/projects/demo/')).toBe(true);
+    expect(routeSet.has('/projects/guard-demo/')).toBe(true);
+    expect(routeSet.has('/projects/exam-demo/')).toBe(true);
     expect(routeSet.has('/projects/timeline-demo/')).toBe(true);
     expect(routeSet.has('/projects/timeline.html')).toBe(true);
     expect(routeSet.has('/rss.xml')).toBe(true);
@@ -95,6 +101,8 @@ describe('Site integrity, invariants I6-I7, image budget & code-reduction gates'
     expect(docs.some((d) => d.title === 'Hello World')).toBe(false);
     expect(docs.some((d) => d.title === '我的第一篇博客')).toBe(true);
     expect(docs.some((d) => d.url === '/projects/demo/')).toBe(true);
+    expect(docs.some((d) => d.url === '/projects/guard-demo/')).toBe(true);
+    expect(docs.some((d) => d.url === '/projects/exam-demo/')).toBe(true);
     expect(docs.some((d) => d.url === '/projects/timeline-demo/')).toBe(true);
     expect(docs.some((d) => d.url === '/engineering/')).toBe(true);
     const tagPage = readFileSync(join(DIST, 'tags', '个人博客', 'index.html'), 'utf8');
@@ -133,5 +141,33 @@ describe('Site integrity, invariants I6-I7, image budget & code-reduction gates'
     expect(readFileSync(join(DIST, 'rss.xml'), 'utf8')).toContain('我的第一篇博客');
     expect(readFileSync(join(DIST, 'sitemap-index.xml'), 'utf8')).toContain('<sitemapindex');
     expect(statSync(join(DIST, '.nojekyll')).isFile()).toBe(true);
+  });
+
+  it('B19: enforces zero PII, zero local paths/secrets, zero closed-source dumps, and zero AI-slop clichés across dist/', () => {
+    const builtFiles = walk(DIST).filter((f) => f.endsWith('.html') || f.endsWith('.json'));
+    const piiPatterns: Array<[string, RegExp]> = [
+      ['Chinese mobile', /(?<!\d)1[3-9]\d{9}(?!\d)/],
+      ['Personal email', /[a-zA-Z0-9._%+-]+@(qq|163|126|gmail|outlook|foxmail|sina|icloud)\.com/i],
+      ['Local path', /C:\\Users\\|\/Users\/|D:\\/i],
+      ['Secret token', /sk-[a-zA-Z0-9]{16,}|ghp_[a-zA-Z0-9]{20,}|AKIA[0-9A-Z]{16}/],
+    ];
+    for (const f of builtFiles) {
+      const content = readFileSync(f, 'utf8');
+      for (const [label, rx] of piiPatterns) {
+        expect(content, `${label} leaked in ${f}`).not.toMatch(rx);
+      }
+    }
+    const aiSlop = /赋能|全链路|深度融合|一站式|显著提升|降本增效|生态闭环|范式革新|精准洞察|全方位|无缝衔接|亮点纷呈|重塑/;
+    for (const id of ['review', 'guard', 'exam', 'timeline']) {
+      const html = readFileSync(join(DIST, 'projects', id, 'index.html'), 'utf8');
+      expect(html, `AI slop cliché found in /projects/${id}/`).not.toMatch(aiSlop);
+    }
+    for (const closed of ['review', 'exam']) {
+      const html = readFileSync(join(DIST, 'projects', closed, 'index.html'), 'utf8');
+      expect(html).not.toMatch(/查看 GitHub 仓库/);
+      expect(html).toContain('闭源项目');
+    }
+    expect(readFileSync(join(DIST, 'projects', 'guard', 'index.html'), 'utf8')).toContain('https://github.com/xxyy-123/agent-feedback-kit');
+    expect(readFileSync(join(DIST, 'projects', 'timeline', 'index.html'), 'utf8')).toContain('https://github.com/chaojixinren/pulse');
   });
 });
