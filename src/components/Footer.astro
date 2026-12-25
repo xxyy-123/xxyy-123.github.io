@@ -3,7 +3,7 @@ import { SITE } from '@/data/site';
 ---
 <footer class="mt-20 bg-surface/55">
   <div class="gilded-divider" aria-hidden="true" />
-  <div class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-ink-muted sm:flex-row sm:px-6">
+  <div class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-ink-muted sm:flex-row sm:px-6 lg:pr-16">
     <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1"><span class="font-serif font-bold text-ink">© 2026 {SITE.shortTitle}</span><span aria-hidden="true" class="text-gold/60">·</span><span class="text-xs">Astro 5 · 新中式数字工艺</span></div>
     <nav aria-label="页脚导航" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium"><a href="/categories/" class="transition-colors hover:text-brand">分类</a><a href="/engineering/" class="transition-colors hover:text-brand">工程验证</a><a href="/rss.xml" class="transition-colors hover:text-brand">RSS</a><a href={SITE.github} target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-brand">GitHub</a><button type="button" data-replay-opening class="cursor-pointer text-gold-text transition-colors hover:text-accent">重播开场</button></nav>
   </div>
