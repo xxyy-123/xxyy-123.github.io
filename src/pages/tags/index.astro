@@ -1,0 +1,11 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHead from '@/components/PageHead.astro';
+const counts = new Map<string, number>(); for (const p of await getCollection('posts')) for (const t of p.data.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
+---
+<BaseLayout title="标签" description="按标签浏览所有博客文章。" currentPath="/tags/">
+  <PageHead eyebrow="Tags" title="全部标签" meta={`共 ${tags.length} 个标签`} />
+  <ul class="mt-8 flex flex-wrap gap-3">{tags.map(([tag, count]) => <li><a href={`/tags/${encodeURIComponent(tag)}/`} data-spotlight class="card-craft card-lift inline-flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-ink hover:text-brand"><span>#{tag}</span><span class="rounded-full bg-brand/10 px-2 py-0.5 font-mono text-xs tabular-nums text-brand">{count}</span></a></li>)}</ul>
+</BaseLayout>

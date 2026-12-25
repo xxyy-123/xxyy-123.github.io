@@ -1,0 +1,12 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHead from '@/components/PageHead.astro';
+const posts = (await getCollection('posts')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const map = new Map<string, CollectionEntry<'posts'>[]>(); for (const p of posts) map.set(p.data.category, [...(map.get(p.data.category) ?? []), p]);
+const categories = [...map.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'zh-CN'));
+---
+<BaseLayout title="文章分类" description="按分类整理的博客文章列表。" currentPath="/categories/">
+  <PageHead eyebrow="Categories" title="文章分类" meta={`共 ${categories.length} 个分类`} />
+  <div class="mt-8 space-y-8">{categories.map(([cat, list]) => <section><div class="mb-3 flex items-center gap-2.5"><h2 class="font-serif text-xl font-bold text-brand">{cat}</h2><span class="rounded-full bg-brand/10 px-2.5 py-0.5 font-mono text-xs tabular-nums text-brand">{list.length}</span></div><ul class="space-y-3">{list.map((p) => <li data-spotlight class="card-craft card-lift flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center sm:px-5"><div><a href={`/${p.data.urlPath}/`} class="font-serif text-base font-bold text-ink hover:text-brand">{p.data.title}</a><p class="mt-1 text-xs text-ink-muted">{p.data.excerpt}</p></div><time datetime={p.data.date.toISOString()} class="shrink-0 font-mono text-xs tabular-nums text-ink-muted">{p.data.date.toISOString().slice(0, 10)}</time></li>)}</ul></section>)}</div>
+</BaseLayout>

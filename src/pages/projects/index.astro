@@ -1,0 +1,29 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHead from '@/components/PageHead.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+import { PROJECT_CATEGORIES, PROJECTS } from '@/data/site';
+---
+<BaseLayout title="开发作品集" description="小香鸭鸭的 AI 应用、开发工具、Web 应用与产品前端项目案例。" currentPath="/projects/">
+  <PageHead eyebrow="Portfolio" title="开发作品集" subtitle="聚焦真实使用场景里的边界问题：模型误判、长对话约束漂移、未核验作答保护与多身份状态切换。"><p id="proj-count" class="shrink-0 font-mono text-xs tabular-nums text-ink-muted">共 {PROJECTS.length} 个项目</p></PageHead>
+  <div role="group" aria-label="按分类筛选作品" class="mt-6 flex flex-wrap gap-2">{PROJECT_CATEGORIES.map((cat, idx) => <button type="button" data-cat-btn={cat} aria-pressed={idx === 0 ? 'true' : 'false'} class:list={['rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors', idx === 0 ? 'border-brand bg-brand text-brand-ink' : 'border-border bg-surface-raised text-ink-muted hover:border-gold/60 hover:text-ink']}>{cat}</button>)}</div>
+  <div id="proj-grid" class="mt-6 grid gap-5 md:grid-cols-2">{PROJECTS.map((p) => <ProjectCard project={p} detailed />)}</div>
+  <script is:inline>
+    (function () {
+      var hash = location.hash.replace('#', ''); if (['review', 'guard', 'exam', 'timeline'].indexOf(hash) !== -1) { location.replace('/projects/' + hash + '/'); return; }
+      var init = function () {
+        var btns = document.querySelectorAll('[data-cat-btn]'), cards = document.querySelectorAll('[data-cat-card]'), c = document.getElementById('proj-count');
+        btns.forEach(function (btn) {
+          if (btn.dataset.bound) return; btn.dataset.bound = '1';
+          btn.addEventListener('click', function () {
+            var cat = btn.getAttribute('data-cat-btn'), shown = 0;
+            btns.forEach(function (b) { var on = b === btn; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.className = 'rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ' + (on ? 'border-brand bg-brand text-brand-ink' : 'border-border bg-surface-raised text-ink-muted hover:border-gold/60 hover:text-ink'); });
+            cards.forEach(function (el) { var ok = cat === '全部' || el.getAttribute('data-cat-card') === cat; el.classList.toggle('hidden', !ok); if (ok) shown++; });
+            if (c) c.textContent = '共 ' + shown + ' 个项目';
+          });
+        });
+      };
+      init(); if (!window.__xxyyProjFilter) { window.__xxyyProjFilter = true; document.addEventListener('astro:page-load', init); }
+    })();
+  </script>
+</BaseLayout>

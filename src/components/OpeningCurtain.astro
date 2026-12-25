@@ -1,0 +1,28 @@
+---
+import { Image } from 'astro:assets';
+import sealImg from '@/assets/img/seal.png';
+---
+<div id="opening-curtain" role="presentation" aria-hidden="true" class="pointer-events-none fixed inset-0 z-[80] hidden select-none">
+  <div class="curtain-leaf curtain-l absolute inset-y-0 left-0 w-1/2 border-r border-gold/50 bg-paper dark:bg-[#0F1A15]" style="background-image:radial-gradient(circle at 100% 50%,color-mix(in oklab,var(--gold) 12%,transparent),transparent 65%);" />
+  <div class="curtain-leaf curtain-r absolute inset-y-0 right-0 w-1/2 border-l border-gold/50 bg-paper dark:bg-[#0F1A15]" style="background-image:radial-gradient(circle at 0% 50%,color-mix(in oklab,var(--gold) 12%,transparent),transparent 65%);" />
+  <div class="curtain-crest relative z-10 flex size-full flex-col items-center justify-center px-6 text-center"><div class="relative flex items-center justify-center"><span class="gold-ripple pointer-events-none absolute size-20 rounded-full border border-gold/75" /><Image src={sealImg} alt="" width={128} height={128} loading="eager" class="seal-drop relative size-16 rounded-xl shadow-lg ring-2 ring-gold/65" /></div><p class="mt-5 font-serif text-2xl font-bold tracking-[0.28em] text-ink">小香鸭鸭</p><p class="mt-1.5 font-serif text-xs tracking-[0.34em] text-gold-text">雪梅映窗 · 格物致知</p><span class="mt-7 font-mono text-[10px] tracking-widest text-ink-muted/80">轻点或按 ESC 跳过</span></div>
+</div>
+<script is:inline>(function(){try{if(!sessionStorage.getItem('xxyy-opened')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var el=document.getElementById('opening-curtain');if(el){el.classList.remove('hidden','pointer-events-none');el.setAttribute('aria-hidden','false');}}}catch(e){}})();</script>
+<script>
+  import { isOpeningBlocking, nextOpeningState, shouldPlayOpening, type OpeningEvent, type OpeningState } from '@/core/opening';
+  let state: OpeningState = 'idle', timers: number[] = [];
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+  const syncEl = (el: HTMLElement | null) => { if (!el) return; const b = isOpeningBlocking(state); el.classList.toggle('pointer-events-none', !b); el.setAttribute('aria-hidden', b ? 'false' : 'true'); if (state === 'done') { el.classList.add('hidden'); el.classList.remove('is-split'); } };
+  const finish = (ev: OpeningEvent) => { clearTimers(); state = nextOpeningState(state, ev); syncEl(document.getElementById('opening-curtain')); };
+  const play = (force = false) => {
+    const el = document.getElementById('opening-curtain'); if (!el) return; let seen = false; try { seen = sessionStorage.getItem('xxyy-opened') === '1'; } catch {}
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!force && !shouldPlayOpening(seen, reduce)) { state = nextOpeningState(state, reduce ? 'reduced-motion' : 'already-seen'); syncEl(el); return; }
+    clearTimers(); state = nextOpeningState('idle', 'start'); try { sessionStorage.setItem('xxyy-opened', '1'); } catch {}
+    el.classList.remove('hidden', 'is-split'); void el.offsetWidth; syncEl(el);
+    timers.push(window.setTimeout(() => el.classList.add('is-split'), 620), window.setTimeout(() => finish('complete'), 1240), window.setTimeout(() => finish('timeout'), 1800));
+  };
+  const w = window as unknown as { __xxyyOpenInit?: boolean };
+  if (!w.__xxyyOpenInit) { w.__xxyyOpenInit = true; addEventListener('xxyy:replay-opening', () => play(true)); document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-replay-opening]')) { play(true); return; } if (isOpeningBlocking(state) && (e.target as HTMLElement).closest('#opening-curtain')) finish('skip'); }); document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpeningBlocking(state)) finish('skip'); }); document.addEventListener('astro:page-load', () => { if (state === 'done') syncEl(document.getElementById('opening-curtain')); }); }
+  play(false);
+</script>

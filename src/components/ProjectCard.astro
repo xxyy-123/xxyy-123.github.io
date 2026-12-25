@@ -1,0 +1,17 @@
+---
+import ProjectVisual from '@/components/ProjectVisual.astro';
+import type { ProjectItem } from '@/data/site';
+interface Props { project: ProjectItem; span?: string; detailed?: boolean; }
+const { project: p, span = '', detailed = false } = Astro.props;
+---
+<article data-spotlight data-cat-card={p.category} class:list={['card-craft card-lift flex flex-col overflow-hidden', span]}>
+  <span class="pointer-events-none absolute top-2 left-2 z-10 size-2.5 rounded-tl border-t border-l border-gold/55" aria-hidden="true" /><span class="pointer-events-none absolute top-2 right-2 z-10 size-2.5 rounded-tr border-t border-r border-gold/55" aria-hidden="true" />
+  <a href={`/projects/${p.id}/`} class="block border-b border-gold/20"><ProjectVisual id={p.id} /></a>
+  <div class="flex flex-1 flex-col p-5">
+    <div class="flex items-center justify-between gap-2 text-xs"><span class="font-mono font-semibold tabular-nums text-gold-text">{p.order}</span><span class="text-ink-muted">{p.type}</span></div>
+    <h3 transition:name={`proj-title-${p.id}`} class:list={['mt-2 font-serif font-bold text-ink', detailed ? 'text-xl' : 'text-lg']}><a href={`/projects/${p.id}/`} class="hover:text-brand">{p.title}</a></h3>
+    <p class="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">{detailed ? p.summary : p.cardIntro}</p>
+    <div class="mt-4 flex flex-nowrap gap-1.5 overflow-hidden">{p.tags.map((t) => <span class="shrink-0 rounded-full border border-border bg-paper px-2.5 py-0.5 font-mono text-[11px] text-ink-muted">{t}</span>)}</div>
+    <div class="mt-4 flex items-center justify-between border-t border-border/70 pt-3.5 text-xs font-medium"><a href={`/projects/${p.id}/`} class="text-brand transition-colors hover:text-accent">{detailed ? '阅读项目复盘 →' : '查看案例 →'}</a><div class="flex items-center gap-2">{p.demo && <a href={p.demo} class="rounded-full bg-brand/10 px-2.5 py-1 text-brand transition-colors hover:bg-brand hover:text-brand-ink">在线实验 ↗</a>}{detailed && p.repo && <a href={p.repo} target="_blank" rel="noopener noreferrer" class="text-ink-muted hover:text-brand">GitHub ↗</a>}</div></div>
+  </div>
+</article>

@@ -1,0 +1,149 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+const STATS = [
+  ['约 18 秒', '一次无人补图的云端复测', '第 10 题右侧截断。两次请求分别用时 6.920 和 8.758 秒，合计另含处理与上传时间。早期串题与跨页修复由人工补传。'],
+  ['10 / 12', '智果开发预览检出的缺损图', '12 道原创题各有一张完整图和一张缺损图，人工打乱送测。早期本地规则检出 4 张。两者在完整图上均无误报。智果漏掉的两张都含邻题，一张无结果，一张误判完整。'],
+  ['41 → 26 步', '同组 12 题的浏览器脚本对照', '直接框选 27 次点击、14 次拖拽，辅助流程只需 26 次点击。操作数减少 36.6%，教师实际用时仍待测量。'],
+] as const;
+const ARCH = [
+  ['01', '本地定位', 'RapidOCR 与版面分析找到题号、题框和可能的续页。'],
+  ['02', '云端复核', '华为云 AgentArts 对照原页、裁图和可选邻页，返回缺失项、依据及置信度。'],
+  ['03', '本地重裁', '检查题框边界，发现邻题时可否决模型判断。修复图还需再次核验。'],
+  ['04', '教师终审', '教师可退回题目，另行核对答案来源。另一次 29 页长卷经人工修订收录 99 题，教师版附 3 条已采用答案。'],
+] as const;
+const TABS = ['01　漏掉选项', '02　混入邻题', '03　解答同行', '04　解答另起行'] as const;
+const pill = 'rounded-full border border-border bg-surface-raised px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-brand/50 hover:text-ink';
+---
+<BaseLayout title="试卷复核助手 · 裁图实验室" description="扫描试卷入库前的离线裁图实验室：重绘样题、感知亮度墨迹检测、红笔批注对照与项目实测。" currentPath="/projects/" showProgress={true}>
+  <div id="intro" class="space-y-11">
+    <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+      <a href="/projects/review/" class="font-medium text-brand hover:text-accent">← 项目详情</a>
+      <nav aria-label="页内导航" class="flex flex-wrap gap-4 text-xs font-medium text-ink-muted">
+        <a href="#lab" class="hover:text-ink">裁图实验</a><a href="#proof" class="hover:text-ink">验证结果</a><a href="#design" class="hover:text-ink">技术分工</a>
+      </nav>
+    </div>
+    <section class="space-y-3">
+      <p class="font-mono text-xs tracking-wider text-ink-muted uppercase">REVIEW · AI 辅助开发 · 教育应用</p>
+      <h1 class="font-serif text-3xl font-bold tracking-tight text-ink sm:text-4xl">选项只到 C，<em class="not-italic text-accent brush-underline">谁发现少了 D？</em></h1>
+      <p class="max-w-2xl text-base leading-relaxed text-ink-muted">扫描试卷入库前，智果对照原卷找出缺项，本地程序重新裁图。老师核对修复结果，再单独确认参考答案。</p>
+    </section>
+    <section id="lab" data-crop-lab data-spotlight class="card-craft p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+        <div class="flex flex-wrap items-center gap-2.5"><strong class="font-serif text-base text-ink">裁图实验室</strong><span class="rounded-full border border-border bg-paper px-2.5 py-0.5 text-xs text-ink-muted">离线演示 · 重绘样题</span></div>
+        <span id="crop-perf" class="rounded-full border border-border bg-surface-raised px-3 py-1 font-mono text-xs tabular-nums text-brand">测速中…</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="案例选择">{TABS.map((label, i) => <button type="button" data-case-tab={i} aria-pressed={i === 0 ? 'true' : 'false'} class={`${pill} aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-brand-ink`}>{label}</button>)}</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="crop-red" type="button" aria-pressed="false" class={`${pill} inline-flex items-center gap-1.5 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-ink`}><span class="size-2 rounded-full bg-[#d72323]" aria-hidden="true" />叠加红色教师批注</button>
+          <div class="inline-flex rounded-full border border-border bg-paper p-0.5 text-xs" role="group" aria-label="墨迹检测算法">
+            <button id="crop-algo-new" type="button" aria-pressed="true" class="rounded-full px-2.5 py-1 font-medium text-ink-muted aria-pressed:bg-brand aria-pressed:text-brand-ink">新算法（感知亮度 + 行索引）</button>
+            <button id="crop-algo-old" type="button" aria-pressed="false" class="rounded-full px-2.5 py-1 font-medium text-ink-muted aria-pressed:bg-accent aria-pressed:text-accent-ink">旧算法（仅 R 通道）</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between text-xs text-ink-muted"><span id="crop-label" class="font-medium text-ink">初始范围</span><span id="crop-dims" class="font-mono tabular-nums">900 × 340 px</span></div>
+          <canvas id="crop-canvas" width="1195" height="480" aria-label="示意原页，彩色边框标出保留区域" class="block w-full rounded-xl border border-border bg-white shadow-2xs"></canvas>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted"><span>实线框内为裁图范围</span><button id="crop-reset" type="button" class="rounded-full border border-border bg-surface-raised px-3 py-1 font-medium text-ink hover:border-brand/50">↺ 恢复初始裁框</button></div>
+        </div>
+        <aside aria-live="polite" class="flex flex-col gap-3 rounded-xl border border-border bg-surface-raised p-4">
+          <p id="crop-tag" class="font-mono text-xs text-brand"></p>
+          <h2 id="crop-state" class="font-serif text-lg font-bold text-ink"></h2>
+          <p id="crop-detail" class="text-sm leading-relaxed text-ink-muted"></p>
+          <p id="crop-verdict" hidden class="rounded-lg border border-border bg-paper px-3 py-2 text-xs leading-relaxed text-ink"></p>
+          <button id="crop-run" type="button" class="mt-1 w-full rounded-full bg-brand px-4 py-2.5 text-sm font-medium text-brand-ink hover:opacity-90"></button>
+          <a id="crop-save" hidden class="inline-flex w-full items-center justify-center rounded-full border border-border bg-paper px-4 py-2 text-xs font-medium text-ink hover:border-brand/50">下载实际裁图 PNG ↓</a>
+        </aside>
+      </div>
+    </section>
+    <section id="proof" class="space-y-4">
+      <div><p class="font-mono text-xs text-accent">01 / 项目实测</p><h2 class="mt-1 font-serif text-2xl font-bold text-ink">模型能找到缺项，也会漏看下一题。</h2></div>
+      <div class="grid gap-4 md:grid-cols-3">{STATS.map(([m, h, b]) => <article data-spotlight class="card-craft p-5 space-y-2"><p class="font-mono text-2xl font-bold tabular-nums text-brand">{m}</p><h3 class="font-serif text-base font-bold text-ink">{h}</h3><p class="text-sm leading-relaxed text-ink-muted">{b}</p></article>)}</div>
+    </section>
+    <section id="design" class="space-y-4">
+      <div><p class="font-mono text-xs text-accent">02 / 参赛系统架构</p><h2 class="mt-1 font-serif text-2xl font-bold text-ink">谁决定一道题可以入库？</h2></div>
+      <div class="grid gap-4 sm:grid-cols-2">{ARCH.map(([n, t, d]) => <article data-spotlight class="card-craft p-5 flex gap-3.5"><span class="font-mono text-xs font-semibold text-accent pt-1">{n}</span><div class="space-y-1"><h3 class="font-serif text-base font-bold text-ink">{t}</h3><p class="text-sm leading-relaxed text-ink-muted">{d}</p></div></article>)}</div>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs text-ink-muted"><span>AI 辅助开发 / 本页使用预设判断与标注，浏览器执行实际裁切。无在线推理。</span><a href="#intro" class="font-medium text-brand hover:text-accent">回到顶部 ↑</a></div>
+    </section>
+  </div>
+  <script>
+    import { indexInkRows, planCropIndexed, planCropLegacy, type CropPlan, type CropSignals } from '@/core/crop';
+    const CASES = [
+      ['第 10 题 · 案例回放', '题干和 D 项被截断', '首轮智果对照原页，发现题干末尾和 D 项都在裁框外。本页用重绘样题测量墨迹边界，尺寸可随字体变化。', '向右扩框 →', '四个选项已齐', '历史二轮复核判为完整。找回 D 只说明它出现在原卷，正确答案需要老师核实。'],
+      ['邻题检测 · 模拟', '模型判完整，框内却有第 11 题', '第 10 题的选项确实齐全，但下一题也在框里。本地版面检查应拦截这个结果。', '收紧下沿 →', '第 11 题已移出', '对照裁框检查题干和选项。原项目的这类早期案例手动补传复核。'],
+      ['跨页续问 · 模拟', '解答与续问在同一行', '如果直接删掉最后一行，就会把第（2）问一起删掉。试试生成学生版。', '尝试生成学生版 →', '转人工，暂停导出', '解答与题干共用一行，无法按整行安全裁除。请老师核对原页并手工划分。'],
+      ['跨页续问 · 模拟', '参考解答独占一行', '已知解答起始行位置，裁掉这一行，保留上方两问。', '生成学生版 →', '两问保留，解答已裁掉', '下载的 PNG 只包含实线框内的像素。这里用的是预先标注的行位置，真实试卷仍需老师检查。'],
+    ] as const;
+    function initCropLab() {
+      const root = document.querySelector<HTMLElement>('[data-crop-lab]');
+      if (!root || root.dataset.bound) return;
+      root.dataset.bound = '1';
+      const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+      const canvas = $<HTMLCanvasElement>('#crop-canvas'), tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-case-tab]')];
+      const redBtn = $<HTMLButtonElement>('#crop-red'), newBtn = $<HTMLButtonElement>('#crop-algo-new'), oldBtn = $<HTMLButtonElement>('#crop-algo-old');
+      const runBtn = $<HTMLButtonElement>('#crop-run'), save = $<HTMLAnchorElement>('#crop-save'), verdict = $('#crop-verdict');
+      const source = Object.assign(document.createElement('canvas'), { width: 1195, height: 480 });
+      let current = 0, done = false, redInk = false, useLegacy = false;
+      const execPlan = (legacy: boolean, img: ImageData, idx: ReturnType<typeof indexInkRows>, sig: CropSignals): CropPlan | null => { try { return legacy ? planCropLegacy(img, sig) : planCropIndexed(idx, sig); } catch { return null; } };
+      function drawPage(i: number) {
+        const ctx = source.getContext('2d')!;
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1195, 480); ctx.fillStyle = '#1a2b2a'; ctx.font = 'bold 38px sans-serif';
+        if (i < 2) {
+          ctx.fillText('10. 已知数列  2，4，6，8，…  是等差数列，', 40, 90);
+          if (i === 0 && redInk) {
+            ctx.fillText('若首项为 2，公差为 2，第 5 项为（  ）', 40, 170);
+            ['A.   8', 'B.   10', 'C.   12'].forEach((s, j) => ctx.fillText(s, 65 + j * 270, 273));
+            ctx.fillStyle = ctx.strokeStyle = 'rgb(215, 35, 35)'; ctx.lineWidth = 4;
+            ctx.fillText('D. 14 ✓', 955, 273); ctx.strokeRect(940, 232, 185, 54); ctx.fillStyle = '#1a2b2a';
+          } else {
+            ctx.fillText('若首项为 2，公差为 2，则这个数列的第 5 项为', 40, 170); ctx.fillText('（        ）', 970, 170);
+            ['A.   8', 'B.   10', 'C.   12', 'D.   14'].forEach((s, j) => ctx.fillText(s, 65 + j * 300, 273));
+            if (redInk) { ctx.fillStyle = 'rgb(215, 35, 35)'; ctx.fillText('✓', 1125, 273); ctx.fillStyle = '#1a2b2a'; }
+          }
+          ctx.fillText('11. 求该数列前五项的和。', 40, 425);
+        } else {
+          ctx.fillText('74. 设直线 y = 2x + 3。', 40, 85); ctx.fillText('（1）求直线与纵轴的交点。', 40, 160);
+          ctx.fillText('续第 74 题', 40, 245); ctx.fillText('（2）当 y = 7 时，求 x 的值。', 40, 307);
+          ctx.fillText('解：x = 2', i === 2 ? 730 : 40, i === 2 ? 307 : 425);
+          if (redInk) { ctx.fillStyle = 'rgb(215, 35, 35)'; ctx.fillText('★ 红笔批注', 920, 160); }
+        }
+      }
+      function render() {
+        const [tag, first, reason, action, result, summary] = CASES[current];
+        tabs.forEach((t, j) => t.setAttribute('aria-pressed', String(current === j)));
+        redBtn.setAttribute('aria-pressed', String(redInk)); newBtn.setAttribute('aria-pressed', String(!useLegacy)); oldBtn.setAttribute('aria-pressed', String(useLegacy));
+        drawPage(current);
+        const img = source.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, 1195, 480);
+        const idx = indexInkRows(img), sig: CropSignals = { initialWidth: current === 0 ? 900 : 1195, inlineAnswer: current === 2, firstExcludedRow: 350 };
+        const bSig: CropSignals = { ...sig, inlineAnswer: false };
+        const t0 = performance.now(); for (let k = 0; k < 6; k++) planCropLegacy(img, bSig); const oldUs = Math.max(1, ((performance.now() - t0) * 1000) / 6);
+        const t1 = performance.now(); for (let k = 0; k < 200; k++) planCropIndexed(idx, bSig); const newUs = Math.max(0.1, ((performance.now() - t1) * 1000) / 200);
+        $('#crop-perf').textContent = `索引 ${newUs.toFixed(1)} µs vs 旧版 ${oldUs.toFixed(0)} µs · ${(oldUs / newUs).toFixed(0)}×`;
+        const plan = execPlan(useLegacy, img, idx, sig), np = execPlan(false, img, idx, sig), op = execPlan(true, img, idx, sig);
+        const ok = done && plan !== null, w = ok ? plan.width : (current === 0 ? 900 : 1195), h = ok ? plan.height : (current === 0 ? 340 : 480);
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(source, 0, 0); ctx.fillStyle = 'rgba(230,112,64,.16)'; ctx.fillRect(w, 0, 1195 - w, h);
+        ctx.fillStyle = 'rgba(19,46,44,.13)'; ctx.fillRect(0, h, 1195, 480 - h);
+        ctx.strokeStyle = ok ? (useLegacy && redInk && current === 0 ? '#a63822' : '#168061') : '#cc5325'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, w - 6, h - 6);
+        $('#crop-dims').textContent = `${w} × ${h} px`; $('#crop-label').textContent = ok ? (useLegacy ? '旧算法重裁范围' : '新算法重裁范围') : '初始范围';
+        $('#crop-tag').textContent = tag; $('#crop-detail').textContent = done ? summary : reason; runBtn.textContent = done ? '下一个案例 →' : action;
+        $('#crop-state').textContent = done ? (ok ? (useLegacy && redInk && current === 0 ? '红笔批注被漏检' : result) : '转人工，暂停导出') : first;
+        const showV = redInk && current === 0 && np && op; verdict.hidden = !showV;
+        if (showV) verdict.textContent = useLegacy ? `旧算法仅检 R ≤ 155，忽略红笔 rgb(215,35,35)，宽度停在 ${op.width} px，切掉了右侧批注。` : `新算法按感知亮度捕获红笔 rgb(215,35,35)，宽度扩至 ${np.width} px（比旧版多保 ${np.width - op.width} px）。`;
+        save.hidden = !ok; save.removeAttribute('href');
+        if (ok) { const out = Object.assign(document.createElement('canvas'), { width: w, height: h }); out.getContext('2d')!.drawImage(source, 0, 0, w, h, 0, 0, w, h); save.href = out.toDataURL('image/png'); save.download = `review-case-${current + 1}.png`; }
+      }
+      tabs.forEach((t, i) => t.addEventListener('click', () => { current = i; done = false; render(); }));
+      redBtn.addEventListener('click', () => { redInk = !redInk; if (redInk && current === 0) done = true; render(); });
+      newBtn.addEventListener('click', () => { useLegacy = false; if (current !== 2) done = true; render(); });
+      oldBtn.addEventListener('click', () => { useLegacy = true; if (current !== 2) done = true; render(); });
+      $('#crop-reset').addEventListener('click', () => { done = false; render(); });
+      runBtn.addEventListener('click', () => { if (done) { current = (current + 1) % CASES.length; done = false; } else done = true; render(); });
+      render();
+    }
+    document.addEventListener('astro:page-load', initCropLab);
+    initCropLab();
+  </script>
+</BaseLayout>

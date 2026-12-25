@@ -1,0 +1,17 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHead from '@/components/PageHead.astro';
+export async function getStaticPaths() {
+  const posts = (await getCollection('posts')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+  const map = new Map<string, CollectionEntry<'posts'>[]>(); for (const p of posts) for (const t of p.data.tags) map.set(t, [...(map.get(t) ?? []), p]);
+  return [...map.entries()].map(([tag, items]) => ({ params: { tag }, props: { tag, items } }));
+}
+interface Props { tag: string; items: CollectionEntry<'posts'>[]; }
+const { tag, items } = Astro.props;
+---
+<BaseLayout title={`标签：${tag}`} description={`包含标签「${tag}」的全部文章。`} currentPath="/tags/">
+  <nav aria-label="面包屑" class="mb-5 text-xs"><a href="/tags/" class="font-medium text-brand hover:text-accent">← 全部标签</a></nav>
+  <PageHead eyebrow="Tag" title={`#${tag}`} meta={`${items.length} 篇文章`} />
+  <ul class="mt-7 space-y-3">{items.map((p) => <li data-spotlight class="card-craft card-lift p-5"><div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center"><a href={`/${p.data.urlPath}/`} class="font-serif text-lg font-bold text-ink hover:text-brand">{p.data.title}</a><time datetime={p.data.date.toISOString()} class="font-mono text-xs tabular-nums text-ink-muted">{p.data.date.toISOString().slice(0, 10)}</time></div><p class="mt-1.5 text-sm text-ink-muted">{p.data.excerpt}</p></li>)}</ul>
+</BaseLayout>

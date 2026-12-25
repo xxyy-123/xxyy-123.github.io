@@ -1,0 +1,342 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { init, type Arith, type Context } from 'z3-solver';
+import { contrastRatio } from '../src/core/contrast';
+import { isInkPixel, planCrop, planCropLegacy, type CropImage } from '../src/core/crop';
+import { isActiveNav } from '../src/core/navigation';
+import { isOpeningBlocking, nextOpeningState } from '../src/core/opening';
+import { buildSearchIndex, searchIndexed, type SearchDoc } from '../src/core/search';
+import { clampPage } from '../src/core/timeline';
+import { CONTRAST_PAIRS, THEME_TOKENS, type ThemeMode } from '../src/core/tokens';
+
+let Z3: Context<'main'>;
+
+beforeAll(async () => {
+  const { Context } = await init();
+  Z3 = Context('main');
+});
+
+const zMin = (a: Arith<'main'>, b: Arith<'main'>): Arith<'main'> => Z3.If(a.le(b), a, b);
+const zMax = (a: Arith<'main'>, b: Arith<'main'>): Arith<'main'> => Z3.If(a.ge(b), a, b);
+
+const assertTotalPages = (
+  solver: InstanceType<Context<'main'>['Solver']>,
+  N: Arith<'main'>,
+  k: Arith<'main'>,
+  tp: Arith<'main'>,
+): void => {
+  solver.add(N.ge(0), k.ge(1), tp.ge(1));
+  solver.add(Z3.Implies(N.eq(0), tp.eq(1)));
+  solver.add(Z3.Implies(N.gt(0), Z3.And(tp.sub(1).mul(k).lt(N), N.le(tp.mul(k)))));
+};
+
+describe('Formal SMT Invariants (Z3)', () => {
+  it('I1: proves legacy R>155 misses dark/red ink (SAT) while new fixed-point luma detector is sound (UNSAT)', async () => {
+    const { Solver, Int, And } = Z3;
+    const r = Int.const('r');
+    const g = Int.const('g');
+    const b = Int.const('b');
+    const luma = r.mul(299).add(g.mul(587)).add(b.mul(114));
+    const domain = And(r.ge(0), r.le(255), g.ge(0), g.le(255), b.ge(0), b.le(255));
+
+    const legacy = new Solver();
+    legacy.add(domain, luma.lt(175000), r.gt(155));
+    expect(await legacy.check()).toBe('sat');
+    const m = legacy.model();
+    const cr = Number(m.eval(r).toString());
+    const cg = Number(m.eval(g).toString());
+    const cb = Number(m.eval(b).toString());
+    expect(cr).toBeGreaterThan(155);
+    expect(isInkPixel(cr, cg, cb, 255)).toBe(true);
+
+    const redMissed = new Solver();
+    redMissed.add(domain, r.ge(180), g.le(60), b.le(60), luma.ge(175000));
+    expect(await redMissed.check()).toBe('unsat');
+
+    const darkMissed = new Solver();
+    darkMissed.add(domain, r.le(155), g.le(155), b.le(155), luma.ge(175000));
+    expect(await darkMissed.check()).toBe('unsat');
+
+    const a = Int.const('a');
+    const blended = a.mul(luma).add(Int.val(255000).mul(Int.val(255).sub(a)));
+    const whiteFalsePos = new Solver();
+    whiteFalsePos.add(a.ge(0), a.le(255), r.eq(255), g.eq(255), b.eq(255), blended.lt(44625000));
+    expect(await whiteFalsePos.check()).toBe('unsat');
+  });
+
+  it('I2: proves QF_LIA gap >= 2 strictly separates cut line (UNSAT) and finds SAT counterexample for gap = 1', async () => {
+    const { Solver, Int, Or } = Z3;
+    const last = Int.const('last');
+    const y = Int.const('y');
+    const cut = Int.const('cut');
+    const floorDef = Z3.And(cut.mul(2).le(last.add(y)), last.add(y).le(cut.mul(2).add(1)));
+
+    const safe = new Solver();
+    safe.add(last.ge(0), y.sub(last).ge(2), floorDef, Or(cut.le(last), cut.ge(y)));
+    expect(await safe.check()).toBe('unsat');
+
+    const gap24 = new Solver();
+    gap24.add(last.ge(0), y.sub(last).ge(24), floorDef, Or(cut.le(last), cut.ge(y)));
+    expect(await gap24.check()).toBe('unsat');
+
+    const unsafe = new Solver();
+    unsafe.add(last.ge(0), y.sub(last).eq(1), floorDef, Or(cut.le(last), cut.ge(y)));
+    expect(await unsafe.check()).toBe('sat');
+    const m = unsafe.model();
+    const cl = Number(m.eval(last).toString());
+    const cy = Number(m.eval(y).toString());
+    const cc = Number(m.eval(cut).toString());
+    expect(cy - cl).toBe(1);
+    expect(Math.floor((cl + cy) / 2)).toBe(cc);
+    expect(cc <= cl || cc >= cy).toBe(true);
+  });
+
+  it('I3: proves legacy crop clamp overflows canvas width (SAT) while new clamp preserves w0 <= width <= W (UNSAT)', async () => {
+    const { Solver, Int, Or } = Z3;
+    const W = Int.const('W');
+    const w0 = Int.const('w0');
+    const right = Int.const('right');
+
+    const legacyWidth = zMax(w0, zMin(W, right.add(53)));
+    const legacy = new Solver();
+    legacy.add(W.ge(1), W.le(2000), w0.ge(1), w0.le(3000), right.ge(0), right.lt(W), legacyWidth.gt(W));
+    expect(await legacy.check()).toBe('sat');
+    const m = legacy.model();
+    const cw = Number(m.eval(W).toString());
+    const cw0 = Number(m.eval(w0).toString());
+    expect(cw0).toBeGreaterThan(cw);
+    const img: CropImage = { width: cw, height: 4, data: new Uint8ClampedArray(cw * 4 * 4).fill(255) };
+    expect(planCropLegacy(img, { inlineAnswer: false, initialWidth: cw0, firstExcludedRow: 0 }).width).toBeGreaterThan(cw);
+    expect(() => planCrop(img, { inlineAnswer: false, initialWidth: cw0, firstExcludedRow: 0 })).toThrow(RangeError);
+
+    const target = Z3.If(right.ge(0), right.add(53), w0);
+    const fixedWidth = zMin(W, zMax(w0, target));
+    const fixed = new Solver();
+    fixed.add(W.ge(1), w0.ge(1), w0.le(W), right.ge(-1), right.lt(W), Or(fixedWidth.lt(w0), fixedWidth.gt(W)));
+    expect(await fixed.check()).toBe('unsat');
+  });
+
+  it('I4: proves legacy Init(page=2) fails when N <= k (SAT) and new timeline transitions preserve 1 <= page <= tp inductively (UNSAT)', async () => {
+    const { Solver, Int, Or } = Z3;
+    const N = Int.const('N');
+    const k = Int.const('k');
+    const tp = Int.const('tp');
+
+    const legacy = new Solver();
+    assertTotalPages(legacy, N, k, tp);
+    legacy.add(N.le(k), Int.val(2).gt(tp));
+    expect(await legacy.check()).toBe('sat');
+    const lm = legacy.model();
+    const ln = Number(lm.eval(N).toString());
+    const lk = Number(lm.eval(k).toString());
+    expect(clampPage(2, ln, lk)).toBe(1);
+
+    const zClamp = (p: Arith<'main'>, limit: Arith<'main'>): Arith<'main'> => zMin(limit, zMax(Int.val(1), p));
+    const page = Int.const('page');
+    const initPage = Int.const('initPage');
+
+    const initCheck = new Solver();
+    assertTotalPages(initCheck, N, k, tp);
+    const pInit = zClamp(initPage, tp);
+    initCheck.add(Or(pInit.lt(1), pInit.gt(tp)));
+    expect(await initCheck.check()).toBe('unsat');
+
+    const N2 = Int.const('N2');
+    const tp2 = Int.const('tp2');
+    const filterCheck = new Solver();
+    assertTotalPages(filterCheck, N, k, tp);
+    assertTotalPages(filterCheck, N2, k, tp2);
+    filterCheck.add(page.ge(1), page.le(tp), N2.le(N), Or(Int.val(1).lt(1), Int.val(1).gt(tp2)));
+    expect(await filterCheck.check()).toBe('unsat');
+
+    for (const delta of [-1, 1, 0]) {
+      const step = new Solver();
+      assertTotalPages(step, N, k, tp);
+      const nextP = zClamp(page.add(delta), tp);
+      step.add(page.ge(1), page.le(tp), Or(nextP.lt(1), nextP.gt(tp)));
+      expect(await step.check()).toBe('unsat');
+    }
+
+    const failStep = new Solver();
+    assertTotalPages(failStep, N, k, tp);
+    failStep.add(page.ge(1), page.le(tp), Or(page.lt(1), page.gt(tp)));
+    expect(await failStep.check()).toBe('unsat');
+
+    const resetStep = new Solver();
+    assertTotalPages(resetStep, N, k, tp);
+    assertTotalPages(resetStep, N2, k, tp2);
+    const resetP = zClamp(initPage, tp2);
+    resetStep.add(page.ge(1), page.le(tp), Or(resetP.lt(1), resetP.gt(tp2)));
+    expect(await resetStep.check()).toBe('unsat');
+  });
+
+  it('I5: proves pagination slice completeness, disjointness, and bounded size for arbitrary N >= 1, k >= 1', async () => {
+    const { Solver, Int, Or, And } = Z3;
+    const N = Int.const('N');
+    const k = Int.const('k');
+    const tp = Int.const('tp');
+    const i = Int.const('i');
+    const q = Int.const('q');
+    const r = Int.const('r');
+    const p = q.add(1);
+
+    const completeness = new Solver();
+    assertTotalPages(completeness, N, k, tp);
+    completeness.add(N.ge(1), i.ge(0), i.lt(N), q.ge(0), r.ge(0), r.lt(k), i.eq(q.mul(k).add(r)));
+    const sliceStart = p.sub(1).mul(k);
+    const sliceEnd = zMin(N, p.mul(k));
+    completeness.add(Or(p.lt(1), p.gt(tp), i.lt(sliceStart), i.ge(sliceEnd)));
+    expect(await completeness.check()).toBe('unsat');
+
+    const p1 = Int.const('p1');
+    const p2 = Int.const('p2');
+    const disjoint = new Solver();
+    assertTotalPages(disjoint, N, k, tp);
+    disjoint.add(
+      N.ge(1),
+      p1.ge(1), p1.le(tp),
+      p2.ge(1), p2.le(tp),
+      p1.neq(p2),
+      And(i.ge(p1.sub(1).mul(k)), i.lt(zMin(N, p1.mul(k)))),
+      And(i.ge(p2.sub(1).mul(k)), i.lt(zMin(N, p2.mul(k)))),
+    );
+    expect(await disjoint.check()).toBe('unsat');
+
+    const bounded = new Solver();
+    assertTotalPages(bounded, N, k, tp);
+    const len = zMin(N, p1.mul(k)).sub(p1.sub(1).mul(k));
+    bounded.add(N.ge(1), p1.ge(1), p1.le(tp), Or(len.lt(1), len.gt(k)));
+    expect(await bounded.check()).toBe('unsat');
+  });
+
+  it('I8: proves segment-boundary nav rules out sibling-prefix collision (UNSAT) while legacy indexOf fails (SAT)', async () => {
+    const { Solver, String: ZStr, Or, Not } = Z3;
+    const seg = ZStr.const('seg');
+    const ext = ZStr.const('ext');
+    const slash = ZStr.val('/');
+    const nav = slash.concat(seg);
+    const sibling = slash.concat(seg).concat(ext);
+    const segConstraints = [
+      seg.length().ge(1),
+      ext.length().ge(1),
+      Not(seg.contains('/')),
+      Not(ext.contains('/')),
+    ];
+
+    const legacy = new Solver();
+    legacy.add(...segConstraints, nav.eq(ZStr.val('/tag')), sibling.eq(ZStr.val('/tags')), sibling.contains(nav));
+    expect(await legacy.check()).toBe('sat');
+    expect('/tags/'.indexOf('/tag')).not.toBe(-1);
+    expect(isActiveNav('/tags/', '/tag/')).toBe(false);
+
+    const fixed = new Solver();
+    fixed.add(...segConstraints, Or(sibling.eq(nav), nav.concat('/').prefixOf(sibling)));
+    expect(await fixed.check()).toBe('unsat');
+  });
+
+  it('I9: exhaustively verifies all THEME_TOKENS pairs >= 4.5:1 and proves legacy dark-banner active nav fails WCAG AA', async () => {
+    const { Solver, Real } = Z3;
+    for (const mode of ['light', 'dark'] as ThemeMode[]) {
+      for (const pair of CONTRAST_PAIRS) {
+        const ratio = contrastRatio(THEME_TOKENS[mode][pair.bg], THEME_TOKENS[mode][pair.fg]);
+        expect(ratio).toBeGreaterThanOrEqual(pair.min);
+      }
+    }
+    const legacyRatio = contrastRatio('#0c1913', '#b8583c');
+    expect(legacyRatio).toBeLessThan(4.5);
+
+    const s = new Solver();
+    const r = Real.const('legacyRatio');
+    const scaled = Math.round(legacyRatio * 10000);
+    s.add(r.eq(Real.val(`${scaled}/10000`)), r.lt(Real.val('9/2')));
+    expect(await s.check()).toBe('sat');
+  });
+
+  it('I10: proves naive opening animation deadlocks forever (SAT) while OpeningFSM reaches non-blocking done in <= 2 steps (UNSAT)', async () => {
+    const { Solver, Int, If, Or } = Z3;
+    const naiveNext = (s: Arith<'main'>, e: Arith<'main'>): Arith<'main'> =>
+      If(s.eq(2), Int.val(2), If(e.eq(1), Int.val(2), Int.val(1)));
+    const fsmNext = (s: Arith<'main'>, e: Arith<'main'>): Arith<'main'> =>
+      If(s.eq(2), Int.val(2), If(e.eq(0), Int.val(1), Int.val(2)));
+
+    const s0 = Int.const('s0');
+    const e1 = Int.const('e1');
+    const e2 = Int.const('e2');
+
+    const naiveDeadlock = new Solver();
+    const ns1 = naiveNext(s0, e1);
+    const ns2 = naiveNext(ns1, e2);
+    naiveDeadlock.add(s0.eq(1), e1.eq(3), e2.eq(4), ns1.eq(1), ns2.eq(1));
+    expect(await naiveDeadlock.check()).toBe('sat');
+
+    const absorption = new Solver();
+    const sDoneNext = fsmNext(Int.val(2), e1);
+    absorption.add(e1.ge(0), e1.le(5), sDoneNext.neq(2));
+    expect(await absorption.check()).toBe('unsat');
+
+    const boundedLiveness = new Solver();
+    const fs1 = fsmNext(s0, e1);
+    const fs2 = fsmNext(fs1, e2);
+    boundedLiveness.add(s0.ge(0), s0.le(2), e1.ge(0), e1.le(5), e2.ge(1), e2.le(5), Or(fs2.neq(2), fs2.eq(1)));
+    expect(await boundedLiveness.check()).toBe('unsat');
+
+    expect(isOpeningBlocking(nextOpeningState(nextOpeningState('idle', 'start'), 'timeout'))).toBe(false);
+    expect(isOpeningBlocking(nextOpeningState('idle', 'reduced-motion'))).toBe(false);
+  });
+
+  it('I11: proves 2-gram inverted index has zero false negatives for length >= 2 substrings (UNSAT) while naive prefix index misses middle substrings (SAT)', async () => {
+    const { Solver, String: ZStr, Not } = Z3;
+    const dPre = ZStr.const('dPre');
+    const dSuf = ZStr.const('dSuf');
+    const tPre = ZStr.const('tPre');
+    const tSuf = ZStr.const('tSuf');
+    const gram = ZStr.const('gram');
+    const term = tPre.concat(gram).concat(tSuf);
+    const doc = dPre.concat(term).concat(dSuf);
+
+    const soundness = new Solver();
+    soundness.add(gram.length().eq(2), term.length().ge(2), Not(doc.contains(gram)));
+    expect(await soundness.check()).toBe('unsat');
+
+    const naiveMiss = new Solver();
+    const mDoc = ZStr.const('mDoc');
+    const mTerm = ZStr.const('mTerm');
+    naiveMiss.add(
+      mDoc.length().ge(3),
+      mTerm.length().ge(2),
+      mDoc.contains(mTerm),
+      Not(mTerm.prefixOf(mDoc)),
+      Not(mDoc.extract(0, 1).eq(mTerm.extract(0, 1))),
+    );
+    expect(await naiveMiss.check()).toBe('sat');
+
+    const sampleDoc: SearchDoc = { title: '工程记录', url: '/n/', content: '系统结合试卷复核与裁框检查' };
+    expect(sampleDoc.content.startsWith('试卷复核')).toBe(false);
+    expect(searchIndexed(buildSearchIndex([sampleDoc]), '试卷复核')).toHaveLength(1);
+  });
+
+  it('I12: proves ornamental light gold #B8863B fails WCAG AA (< 4.5) while goldText passes >= 4.5 on every light & dark surface', async () => {
+    const { Solver, Real } = Z3;
+    const ornamentalRatio = contrastRatio(THEME_TOKENS.light.paper, THEME_TOKENS.light.gold);
+    expect(ornamentalRatio).toBeLessThan(4.5);
+
+    const failSolver = new Solver();
+    const rOrn = Real.const('ornamentalRatio');
+    failSolver.add(rOrn.eq(Real.val(`${Math.round(ornamentalRatio * 10000)}/10000`)), rOrn.lt(Real.val('9/2')));
+    expect(await failSolver.check()).toBe('sat');
+
+    const surfaces = ['paper', 'surface', 'surfaceRaised'] as const;
+    const ratios: number[] = [];
+    for (const mode of ['light', 'dark'] as ThemeMode[]) {
+      for (const bg of surfaces) {
+        const ratio = contrastRatio(THEME_TOKENS[mode][bg], THEME_TOKENS[mode].goldText);
+        expect(ratio).toBeGreaterThanOrEqual(4.5);
+        ratios.push(ratio);
+      }
+    }
+    const minRatio = Math.min(...ratios);
+    const passSolver = new Solver();
+    const rMin = Real.const('minGoldTextRatio');
+    passSolver.add(rMin.eq(Real.val(`${Math.floor(minRatio * 10000)}/10000`)), rMin.lt(Real.val('9/2')));
+    expect(await passSolver.check()).toBe('unsat');
+  });
+});

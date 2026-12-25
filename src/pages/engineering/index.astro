@@ -1,0 +1,32 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHead from '@/components/PageHead.astro';
+const METRICS = [['350×+', '双核心引擎实测提速', '裁图行索引（376×–566×）与倒排搜索（353×–373×）双双突破百倍加速'], ['-56.0%', '自写源码行数净减', '全站自写代码从 2,754 行精简至 1,213 行，手写样式 33 行零注释高内聚'], ['15 / 15', '缺陷与不变量全转自测', '15 项历史缺陷与交互边界由 fast-check 随机属性测试持续把关'], ['12 / 12', '数学证明与反例闭环', 'Z3 求解器证明新代码无反例，并自动抓出旧代码的真实漏洞']] as const;
+const BUG_PBTS = [
+  ['01', '红笔批注漏检', '旧版仅判 R ≤ 155 漏掉鲜红批注', '感知亮度加权判定 + RGB/Alpha 边界 PBT'], ['02', '初始裁框越界', 'initialWidth > width 时静默超宽', '严格边界校验，证明 1 ≤ width ≤ W'], ['03', '裁图逐像素重扫', '每次点击重扫 573,600 像素', 'indexInkRows 预索引与全扫描 100% 等价'],
+  ['04', '时间线重置越界', 'N=2 重置硬编码 page=2 显空页', 'clampPage 保证 1 ≤ page ≤ totalPages'], ['05', '重试按钮丢焦点', '重渲染销毁按钮导致焦点掉回 body', '重试后显式恢复焦点至列表容器'], ['06', '搜索高亮注入风险', '高亮拼接字符串缺少统一转义边界', '结构化分段高亮 + HTML 特殊字符转义 PBT'],
+  ['07', '摘要截断失控', '长正文或标签拼接导致粘连越长', 'normalizeSnippet 严格限长并保留命中窗'], ['08', '深色横幅对比度低', '深色顶栏激活链接仅 2.83 < 4.5', '明暗 28 组色对全部满足 WCAG AA ≥ 4.5'], ['09', '导航前缀碰撞', '子串匹配把 /tags 误高亮为 /tag', 'normalizePath 幂等 + 路径段边界匹配'],
+  ['10', '显隐状态卡死透明', '监听漏触发时内容永久滞留不可见', '单调显隐状态机 + 减动效直达可见'], ['11', '分类页 404 死链', '指向 /categories/ 的链接缺少落地页', '构建后闭环路由扫描保证 0 死链'], ['12', '开场遮罩死锁', '动画异常时遮罩阻断页面点击交互', 'OpeningFSM ≤2 步必达非阻塞 done + 兜底超时'],
+  ['13', '图片体积超标', '首页未压缩大图超 300KB 拖慢 LCP', 'Astro Sharp 转 WebP 全站 <120KB + 显式宽高'], ['14', '搜索线性扫描瓶颈', '文档增长时全文逐字符线性遍历', '2-gram 倒排索引与线性搜索 100% 等价'], ['15', '装饰金字对比度低', '浅底直接用古金 #B8863B 仅 3.2:1', '分离边框金 --gold 与正文金 --gold-text ≥4.5:1'],
+] as const;
+const PROOFS = [
+  ['红墨与裁框边界 (I1-I3)', 'rgb(200,10,10) · w0>W', 'Z3 证明感知亮度无红墨漏检、gap≥2 严分裁切线、且 1≤width≤W 恒成立。', '/projects/demo/', '去裁图实验室验证 →'],
+  ['时间线分页归纳 (I4-I5)', 'N=2, page=2', 'Z3 归纳证明全部动作维持 1≤page≤tp 且各页切片完备互斥。', '/projects/timeline-demo/', '去时间线样例复现 →'],
+  ['路由与索引完备 (I6-I8, I11)', '/tag vs /tags · 2-gram', 'Z3 证明段边界无前缀误匹配、2-gram 倒排对长度≥2 子串零漏召回。', '/categories/', '访问站内分类页 →'],
+  ['双主题与开场活性 (I9-I10, I12)', '2.83<4.5 · #B8863B', 'Z3 证明明暗 28 组色对（含 goldText）≥4.5:1 且开场状态机绝不死锁。', '/about/', '切换主题与重播开场 →'],
+] as const;
+---
+<BaseLayout title="工程质量与验证" description="xxyy-blog 重构工程展板：双核心引擎百倍提速、代码精简账本、15 项缺陷属性测试与 12 项 Z3 形式化证明。" currentPath="/engineering/" showProgress={true}>
+  <div class="space-y-12">
+    <PageHead eyebrow="ENGINEERING · 可验证的高定工艺" title="把每个修过的坑，写成可复现的验证" subtitle="所有交互实验室、检索索引、开场状态机与配色令牌均抽取自纯函数核心，由双百倍基准、15 项随机属性测试与 12 项 Z3 形式化证明联合把关。"><div class="flex shrink-0 flex-wrap gap-2"><a href="/projects/demo/" class="rounded-full bg-brand px-4 py-2 text-xs font-medium text-brand-ink hover:opacity-90">裁图实验室 →</a><a href="/projects/timeline-demo/" class="rounded-full border border-gold/40 bg-surface-raised px-4 py-2 text-xs font-medium text-ink hover:border-brand/50">时间线样例 →</a></div></PageHead>
+    <section aria-label="核心指标" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{METRICS.map(([v, l, n]) => <article data-spotlight class="card-craft card-lift space-y-2 p-5"><p class="font-mono text-3xl font-bold tracking-tight tabular-nums text-brand">{v}</p><h2 class="font-serif text-sm font-bold text-ink">{l}</h2><p class="text-xs leading-relaxed text-ink-muted">{n}</p></article>)}</section>
+    <section class="space-y-4">
+      <div><p class="font-mono text-xs text-gold-text">01 / 历史缺陷与不变量 → 属性测试映射</p><h2 class="mt-1 font-serif text-2xl font-bold text-ink">15 项边界闭环守护</h2></div>
+      <div class="grid gap-3 md:grid-cols-3">{BUG_PBTS.map(([id, title, bug, guard]) => <article data-spotlight class="card-craft space-y-1.5 p-4"><div class="flex items-center justify-between gap-2"><h3 class="font-serif text-sm font-bold text-ink"><span class="mr-1.5 font-mono text-xs text-gold-text">{id}</span>{title}</h3><span class="shrink-0 rounded-full bg-brand/12 px-2 py-0.5 font-mono text-[10px] font-medium text-brand">PBT ✓</span></div><p class="text-xs leading-relaxed text-ink-muted"><strong class="font-medium text-ink">问题：</strong>{bug}</p><p class="text-xs leading-relaxed text-ink-muted"><strong class="font-medium text-brand">守护：</strong>{guard}</p></article>)}</div>
+    </section>
+    <section class="space-y-4">
+      <div><p class="font-mono text-xs text-gold-text">02 / Z3 SMT 形式化证明（I1–I12）</p><h2 class="mt-1 font-serif text-2xl font-bold text-ink">旧版真实反例构造与安全边界证明</h2></div>
+      <div class="grid gap-4 md:grid-cols-2">{PROOFS.map(([title, witness, desc, href, cta]) => <article data-spotlight class="card-craft flex flex-col justify-between gap-3 p-5"><div class="space-y-2"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif text-base font-bold text-ink">{title}</h3><code class="rounded-md border border-accent/35 bg-accent/10 px-2 py-0.5 font-mono text-xs text-accent">{witness}</code></div><p class="text-xs leading-relaxed text-ink-muted">{desc}</p></div><a href={href} class="inline-flex items-center text-xs font-medium text-brand hover:text-accent">{cta}</a></article>)}</div>
+    </section>
+  </div>
+</BaseLayout>

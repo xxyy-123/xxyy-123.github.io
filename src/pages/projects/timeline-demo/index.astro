@@ -1,0 +1,97 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+const btn = 'rounded-full border border-border bg-surface-raised px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-brand/50 disabled:cursor-not-allowed disabled:opacity-45';
+const sel = 'rounded-lg border border-border bg-surface-raised px-3 py-1.5 text-sm text-ink focus:border-brand';
+---
+<BaseLayout title="多身份时间线 · 交互样例" description="多身份语音时间线离线交互样例：切换身份与状态自动回第 1 页、状态机不变量监视、焦点安全重试与小数据集边界验证。" currentPath="/projects/">
+  <div class="mx-auto max-w-3xl space-y-6" data-timeline-lab>
+    <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+      <a href="/projects/timeline/" class="font-medium text-brand hover:text-accent">← 返回项目详情</a>
+      <span class="rounded-full border border-border bg-surface px-3 py-0.5 text-xs text-ink-muted">离线重制 · 虚构数据</span>
+    </div>
+    <section class="space-y-2">
+      <p class="font-mono text-xs tracking-wider text-ink-muted uppercase">TIMELINE · 状态机与边界验证</p>
+      <h1 class="font-serif text-3xl font-bold tracking-tight text-ink">我的时间线</h1>
+      <p class="text-sm leading-relaxed text-ink-muted">当前展示第 2 页。选择「工作」，观察页码与内容如何变化。</p>
+    </section>
+    <section data-spotlight class="card-craft p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-paper px-3.5 py-2.5 text-xs">
+        <span id="tl-inv-state" class="font-mono tabular-nums text-ink-muted">N=4 · who=全部 · status=全部 · page=2/2 · failed=false</span>
+        <span id="tl-inv-badge" class="rounded-full bg-brand/12 px-2.5 py-0.5 font-mono font-semibold text-brand">1 ≤ page ≤ totalPages ✓</span>
+      </div>
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="flex items-center gap-2 text-xs font-medium text-ink-muted">身份 <select id="tl-who" class={sel}><option value="全部">全部身份</option><option value="工作">工作</option><option value="家庭">家庭</option></select></label>
+          <label class="flex items-center gap-2 text-xs font-medium text-ink-muted">状态 <select id="tl-status" class={sel}><option value="全部">全部状态</option><option value="已完成">已完成</option><option value="处理中">处理中</option></select></label>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="tl-small" type="button" aria-pressed="false" class={`${btn} text-ink-muted aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-brand-ink`}>模拟小数据集 N=2</button>
+          <button id="tl-legacy" type="button" aria-pressed="false" class={`${btn} text-ink-muted aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-ink`}>旧版无夹逼对照</button>
+        </div>
+      </div>
+      <section id="tl-list" tabindex="-1" aria-live="polite" aria-label="时间线记录列表" class="min-h-40 space-y-3 rounded-xl border border-border bg-surface-raised p-4 outline-none focus:ring-2 focus:ring-brand/50"></section>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="tl-back" type="button" class={btn}>上一页</button>
+        <button id="tl-next" type="button" class={btn}>下一页</button>
+        <button id="tl-fail" type="button" class="rounded-full border border-accent/40 bg-accent/10 px-3.5 py-1.5 text-xs font-medium text-accent hover:bg-accent hover:text-accent-ink disabled:cursor-not-allowed disabled:opacity-45">模拟加载失败</button>
+        <button id="tl-reset" type="button" class="ml-auto rounded-full bg-brand px-4 py-1.5 text-xs font-medium text-brand-ink hover:opacity-90">重置</button>
+      </div>
+      <p class="border-t border-border pt-3 text-xs leading-relaxed text-ink-muted">试试「家庭」与「处理中」组合。没有匹配记录时可更换筛选条件，加载失败时可原样重试；打开「模拟小数据集 N=2」后点击「重置」，可对比新旧状态机是否越界。</p>
+    </section>
+  </div>
+  <script>
+    import { createTimelineState, reduceTimeline, selectTimelineView, DEFAULT_TIMELINE_ENTRIES, type TimelineState, type TimelineStatus, type TimelineWho } from '@/core/timeline';
+    function initTimelineLab() {
+      const root = document.querySelector<HTMLElement>('[data-timeline-lab]');
+      if (!root || root.dataset.bound) return;
+      root.dataset.bound = '1';
+      const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+      const el = <K extends keyof HTMLElementTagNameMap>(t: K, cls: string, text = '') => Object.assign(document.createElement(t), { className: cls, textContent: text });
+      const whoEl = $<HTMLSelectElement>('#tl-who'), statusEl = $<HTMLSelectElement>('#tl-status'), listEl = $('#tl-list');
+      const backBtn = $<HTMLButtonElement>('#tl-back'), nextBtn = $<HTMLButtonElement>('#tl-next'), failBtn = $<HTMLButtonElement>('#tl-fail');
+      const smallBtn = $<HTMLButtonElement>('#tl-small'), legacyBtn = $<HTMLButtonElement>('#tl-legacy'), invBadge = $('#tl-inv-badge');
+      let small = false, legacy = false, state: TimelineState = createTimelineState(DEFAULT_TIMELINE_ENTRIES, 2, 2);
+      const entries = () => (small ? DEFAULT_TIMELINE_ENTRIES.slice(0, 2) : DEFAULT_TIMELINE_ENTRIES);
+      const resetState = () => (legacy ? { entries: entries(), who: '全部' as const, status: '全部' as const, page: 2, pageSize: 2, failed: false } : createTimelineState(entries(), 2, 2));
+      function render(restoreFocus = false) {
+        const view = selectTimelineView(state), page = legacy ? state.page : view.page, bad = page < 1 || page > view.totalPages;
+        const items = state.failed ? [] : view.filtered.slice((page - 1) * state.pageSize, page * state.pageSize);
+        whoEl.value = state.who; statusEl.value = state.status;
+        smallBtn.setAttribute('aria-pressed', String(small)); legacyBtn.setAttribute('aria-pressed', String(legacy));
+        $('#tl-inv-state').textContent = `N=${state.entries.length} · who=${state.who} · status=${state.status} · page=${page}/${view.totalPages} · failed=${state.failed}`;
+        invBadge.textContent = bad ? `越界！page=${page} > totalPages=${view.totalPages} ✕` : `1 ≤ ${page} ≤ ${view.totalPages} ✓`;
+        invBadge.className = bad ? 'rounded-full bg-accent px-2.5 py-0.5 font-mono font-semibold text-accent-ink' : 'rounded-full bg-brand/12 px-2.5 py-0.5 font-mono font-semibold text-brand';
+        listEl.replaceChildren();
+        if (state.failed) {
+          const wrap = el('div', 'flex flex-wrap items-center justify-between gap-3 py-4');
+          const retry = el('button', 'rounded-full bg-brand px-4 py-1.5 text-xs font-medium text-brand-ink hover:opacity-90', '重试');
+          retry.type = 'button'; retry.addEventListener('click', () => { state = reduceTimeline(state, { type: 'retry' }); render(true); });
+          wrap.append(el('p', 'text-sm text-ink', '加载失败，筛选条件已保留。'), retry); listEl.append(wrap);
+        } else if (view.totalItems === 0) {
+          listEl.append(el('p', 'py-6 text-center text-sm text-ink-muted', '暂无匹配记录，请调整筛选。'));
+        } else {
+          listEl.append(el('p', 'font-mono text-xs tabular-nums text-ink-muted', `${view.totalItems} 条记录 · 第 ${page} 页，共 ${view.totalPages} 页`));
+          if (items.length === 0) listEl.append(el('p', 'rounded-lg border border-accent/40 bg-accent/10 p-3 text-xs text-accent', `旧版 Bug 复现：共有 ${view.totalItems} 条记录，但页码停在越界的第 ${page} 页，界面误显空列表。`));
+          for (const item of items) {
+            const row = el('article', 'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-paper/75 px-3.5 py-3');
+            row.append(el('h2', 'font-serif text-base font-bold text-ink', item.text), el('span', 'font-mono text-xs tabular-nums text-ink-muted', `${item.time}　/　${item.who}　/　${item.status}`));
+            listEl.append(row);
+          }
+        }
+        backBtn.disabled = state.failed || page <= 1; nextBtn.disabled = state.failed || page >= view.totalPages; failBtn.disabled = state.failed;
+        if (restoreFocus) listEl.focus();
+      }
+      whoEl.addEventListener('change', () => { state = reduceTimeline(state, { type: 'setWho', who: whoEl.value as TimelineWho }); render(); });
+      statusEl.addEventListener('change', () => { state = reduceTimeline(state, { type: 'setStatus', status: statusEl.value as TimelineStatus }); render(); });
+      backBtn.addEventListener('click', () => { state = reduceTimeline(state, { type: 'prev' }); render(); });
+      nextBtn.addEventListener('click', () => { state = reduceTimeline(state, { type: 'next' }); render(); });
+      failBtn.addEventListener('click', () => { state = reduceTimeline(state, { type: 'fail' }); render(); });
+      $('#tl-reset').addEventListener('click', () => { state = resetState(); render(); });
+      smallBtn.addEventListener('click', () => { small = !small; state = resetState(); render(); });
+      legacyBtn.addEventListener('click', () => { legacy = !legacy; if (legacy) small = true; state = resetState(); render(); });
+      render();
+    }
+    document.addEventListener('astro:page-load', initTimelineLab);
+    initTimelineLab();
+  </script>
+</BaseLayout>
