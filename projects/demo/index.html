@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src 'none'; img-src 'self' file: data: blob:; object-src 'none'; base-uri 'none'">
+<title>试卷复核助手 · 试卷入库复核助手</title><link rel="stylesheet" href="styles.css">
+<header><a href="../index.html#review">← 项目详情</a><nav><a href="#lab">裁图实验</a><a href="#proof">验证结果</a><a href="#design">技术分工</a></nav></header>
+<main id="intro">
+<section class="intro"><small>REVIEW　/　AI 辅助开发　 ·　教育应用</small>
+<h1>选项只到 C，<em>谁发现少了 D？</em></h1>
+<p>扫描试卷入库前，智果对照原卷找出缺项，本地程序重新裁图。<br>老师核对修复结果，再单独确认参考答案。</p></section>
+<section id="lab"><div class="bar"><strong>裁图实验室</strong><span>离线演示 · 重绘样题</span></div>
+<div class="tabs"><button>01　漏掉选项</button><button>02　混入邻题</button><button>03　解答同行</button><button>04　解答另起行</button></div>
+<div class="grid"><div class="sheet"><div class="line"><span id="label"></span><span id="dims"></span></div>
+<canvas width="1195" height="480" aria-label="示意原页，彩色边框标出保留区域"></canvas>
+<div class="line"><span>实线框内为裁图范围</span><button id="reset">↺ 恢复初始裁框</button></div></div>
+<aside aria-live="polite"><small id="tag"></small><h2 id="state"></h2><p id="detail"></p><button id="run"></button><a id="save" hidden>下载实际裁图 PNG ↓</a></aside></div></section>
+<section id="proof"><small>01　/　项目实测</small><h2>模型能找到缺项，也会漏看下一题。</h2>
+<div class="stats"><article><b>约 18 秒</b><h3>一次无人补图的云端复测</h3>第 10 题右侧截断。两次请求分别用时 6.920 和 8.758 秒，合计另含处理与上传时间。早期串题与跨页修复由人工补传。</article>
+<article><b>10 / 12</b><h3>智果开发预览检出的缺损图</h3>12 道原创题各有一张完整图和一张缺损图，人工打乱送测。早期本地规则检出 4 张。两者在完整图上均无误报。智果漏掉的两张都含邻题，一张无结果，一张误判完整。</article>
+<article><b>41 → 26 步</b><h3>同组 12 题的浏览器脚本对照</h3>直接框选 27 次点击、14 次拖拽，辅助流程只需 26 次点击。操作数减少 36.6%，教师实际用时仍待测量。</article></div></section>
+<section id="design"><small>02　/　参赛系统架构</small><h2>谁决定一道题可以入库？</h2>
+<p><strong>本地定位</strong>　RapidOCR 与版面分析找到题号、题框和可能的续页。</p>
+<p><strong>云端复核</strong>　华为云 AgentArts 对照原页、裁图和可选邻页，返回缺失项、依据及置信度。</p>
+<p><strong>本地重裁</strong>　检查题框边界，发现邻题时可否决模型判断。修复图还需再次核验。</p>
+<p><strong>教师终审</strong>　教师可退回题目，另行核对答案来源。另一次 29 页长卷经人工修订收录 99 题，教师版附 3 条已采用答案。</p>
+</section></main>
+<footer>AI 辅助开发　 /　 本页使用预设判断与标注，浏览器执行实际裁切。无在线推理。<a href="#intro">回到顶部 ↑</a></footer>
+<script src="src/crop.js"></script><script src="app.js"></script></html>
+
+
+
+

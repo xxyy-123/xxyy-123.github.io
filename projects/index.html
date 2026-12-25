@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light">
+<title>开发作品集</title>
+<link rel="icon" href="/img/seal.png" type="image/png">
+<link rel="stylesheet" href="portfolio.css">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header>
+  <a href="index.html" class="brand"><b>✳</b> 开发作品集</a>
+  <nav id="links" aria-label="站点导航"><a href="/">返回博客</a></nav>
+</header>
+<main id="main">
+  <section id="home" aria-label="项目列表">
+    <div class="hero">
+      <div class="hero-text">
+        <small><i aria-hidden="true"></i> 寻找开发实习　 /　 计算机类本科生</small>
+        <h1>AI 应用与<span>开发工具</span></h1>
+        <p>我从学习和编程中的小麻烦出发，用 AI 辅助开发。<br>我做过教育工具和 Agent 工具，也参与了语音时间线的设计与开发。</p>
+        <a class="cta" href="demo/index.html">体验试卷复核　↗</a>
+        <a class="cta-link" href="#guard">查看 Agent 案例　→</a>
+      </div>
+      <svg viewBox="0 0 420 300" aria-hidden="true">
+        <circle cx="220" cy="151" r="133" fill="#f1e7c9"/>
+        <g stroke="#33403a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+          <path fill="#fffdf6" d="M138 249Q114 222 143 174C77 143 117 51 187 54Q202 53 191 33Q211 32 218 57Q242 29 238 61C310 74 293 186 251 182Q298 208 299 249Z"/>
+          <path fill="#bc5530" d="M224 128Q247 112 258 127Q269 134 294 135Q287 166 232 146Z"/>
+          <path fill="#fff" d="M156 244Q123 181 162 187Q211 202 216 244Z"/>
+          <g fill="none"><circle cx="199" cy="114" r="26"/><circle cx="270" cy="110" r="21"/><path d="M225 111Q236 104 248 110M173 107L131 99M207 111v8m66-12v8"/></g>
+          <path stroke="#e6b69f" stroke-width="9" d="M168 139l14 2"/>
+          <path fill="#3e7c59" d="M226 154H383L350 249H194Z"/><path fill="#cfe3d6" d="M155 241H354V252H155Z"/>
+          <path d="M44 253H389M317 67V30M299 48H335M305 36L329 60M329 36L305 60M69 110V86M57 98H81"/>
+          <path fill="#bc5530" d="M58 200H108L104 252H63Z"/><path fill="none" d="M58 210Q26 208 41 231L60 234M78 186Q58 172 79 159"/>
+        </g>
+        <text x="261" y="210" fill="white" font-family="monospace" font-weight="bold" font-size="30">&lt;/&gt;</text>
+      </svg>
+    </div>
+    <div class="bar">
+      <h2>精选项目</h2>
+      <div id="filters" role="group" aria-label="项目分类"></div>
+    </div>
+    <div id="cards" aria-live="polite"></div>
+  </section>
+  <section id="detail" hidden aria-label="项目详情"></section>
+</main>
+<footer>
+  <span>Python 与 C 基础　·　项目标签为各项目使用的技术</span>
+  <a href="#">回到顶部 ↑</a>
+</footer>
+<script src="projects.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

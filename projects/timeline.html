@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多身份时间线 · 交互样例</title><link rel="stylesheet" href="portfolio.css">
+<header><a href="index.html#timeline">← 返回项目</a><small>离线重制 · 虚构数据</small></header>
+<main id="detail"><div id="timeline"><h1>我的时间线</h1><p>当前展示第 2 页。选择「工作」，观察页码与内容如何变化。</p>
+<label>身份 <select id="who"><option>全部身份</option><option>工作</option><option>家庭</option></select></label>
+<label>状态 <select id="status"><option>全部状态</option><option>已完成</option><option>处理中</option></select></label>
+<section aria-live="polite" id="list"></section>
+<button id="back">上一页</button><button id="next">下一页</button><button id="fail">模拟加载失败</button><button id="reset">重置</button>
+<p>试试「家庭」与「处理中」组合。没有匹配记录时可更换筛选条件，加载失败时可原样重试。</p>
+</div></main><script>
+const get=id=>document.getElementById(id);
+const data=[['18:35','家庭','已完成','周末采购清单'],['16:20','工作','处理中','整理评审意见'],['10:05','工作','已完成','确定周五交付时间'],['08:50','家庭','已完成','预约家电维修']];
+let page=2,failed=false;
+function show(){
+ const rows=data.filter(row=>['who','status'].every((key,i)=>!get(key).selectedIndex||row[i+1]===get(key).value));
+ const box=get('list');box.replaceChildren();
+ function add(tag,msg){const e=document.createElement(tag);e.textContent=msg;box.append(e);return e}
+ if(failed){add('p','加载失败，筛选条件已保留。');add('button','重试').onclick=()=>{failed=false;show()}}
+ else if(!rows.length)add('p','暂无匹配记录，请调整筛选。');
+ else{add('small',rows.length+' 条记录 · 第 '+page+' 页，共 '+Math.ceil(rows.length/2)+' 页');for(const [time,who,state,title] of rows.slice(page*2-2,page*2)){add('h2',title);add('small',[time,who,state].join('　/　'))}}
+ get('back').disabled=failed||page===1;get('next').disabled=failed||page*2>=rows.length;get('fail').disabled=failed;
+}
+get('who').onchange=get('status').onchange=()=>{page=1;failed=false;show()};
+get('back').onclick=()=>{page--;show()};get('next').onclick=()=>{page++;show()};
+get('fail').onclick=()=>{failed=true;show()};
+get('reset').onclick=()=>{get('who').selectedIndex=get('status').selectedIndex=0;page=2;failed=false;show()};show()
+</script></html>
+
