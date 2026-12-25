@@ -5,7 +5,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
 import { PROJECTS, SITE } from '@/data/site';
 import avatarImg from '@/assets/img/avatar.jpg';
-import heroChibi from '@/assets/img/hero-chibi.jpg';
+import heroBg from '@/assets/img/bg.jpg';
 import sealImg from '@/assets/img/seal.png';
 import coverFirst from '@/assets/img/cover-first.jpg';
 const latest = (await getCollection('posts')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime())[0];
@@ -29,10 +29,10 @@ const petals = [['8%', '13s', '-2s', '38px', 'size-1.5 rounded-full bg-paper/95 
         <div data-tilt class="relative rounded-2xl border border-gold/45 bg-surface-raised/95 p-3 shadow-[0_22px_54px_-24px_color-mix(in_oklab,var(--gold)_38%,transparent)]">
           <div class="relative rounded-xl border border-gold/35 bg-paper p-1.5">
             <span class="pointer-events-none absolute top-1 left-1 z-10 size-3.5 border-t-2 border-l-2 border-gold/70" aria-hidden="true" /><span class="pointer-events-none absolute top-1 right-1 z-10 size-3.5 border-t-2 border-r-2 border-gold/70" aria-hidden="true" /><span class="pointer-events-none absolute bottom-1 left-1 z-10 size-3.5 border-b-2 border-l-2 border-gold/70" aria-hidden="true" /><span class="pointer-events-none absolute right-1 bottom-1 z-10 size-3.5 border-r-2 border-b-2 border-gold/70" aria-hidden="true" />
-            <div class="overflow-hidden rounded-lg"><Image src={heroChibi} alt="雪梅映窗书案小香鸭鸭插画" width={900} height={506} quality={80} fetchpriority="high" loading="eager" class="aspect-video w-full object-cover" /></div>
-            <span class="pointer-events-none absolute top-3.5 right-3.5 rounded border border-gold/50 bg-paper/88 px-1.5 py-2 font-serif text-[11px] leading-none tracking-[0.22em] text-gold-text shadow-xs backdrop-blur-xs" style="writing-mode:vertical-rl;">丙午冬月 · 雪梅映窗</span>
+            <div class="overflow-hidden rounded-lg"><Image src={heroBg} alt="窗前梳发的古风少女" width={900} height={538} quality={82} fetchpriority="high" loading="eager" class="aspect-[16/10] w-full object-cover" /></div>
+            <span class="pointer-events-none absolute top-3.5 right-3.5 rounded border border-gold/50 bg-paper/88 px-1.5 py-2 font-serif text-[11px] leading-none tracking-[0.22em] text-gold-text shadow-xs backdrop-blur-xs" style="writing-mode:vertical-rl;">丙午冬月 · 竹影清风</span>
           </div>
-          <div class="mt-2.5 flex items-center justify-between pr-12 pl-1.5 text-[11px] text-ink-muted"><span class="font-serif text-gold-text">雪梅映窗 · 写代码也学日语</span><span class="font-mono tabular-nums">2026</span></div>
+          <div class="mt-2.5 flex items-center justify-between pr-12 pl-1.5 text-[11px] text-ink-muted"><span class="font-serif text-gold-text">竹影清风 · 写代码也学日语</span><span class="font-mono tabular-nums">2026</span></div>
           <Image src={sealImg} alt="小香鸭鸭朱砂印" width={96} height={96} class="pointer-events-none absolute -right-2 -bottom-2 size-12 -rotate-4 rounded-lg shadow-md ring-2 ring-paper" />
         </div>
       </div>

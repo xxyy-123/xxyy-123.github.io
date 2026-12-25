@@ -2,13 +2,13 @@
 import { Image } from 'astro:assets';
 import { NAV_ITEMS, SITE } from '@/data/site';
 import { isActiveNav } from '@/core/navigation';
-import avatarImg from '@/assets/img/avatar.jpg';
+import brandImg from '@/assets/img/brand-chibi.jpg';
 interface Props { currentPath: string; }
 const { currentPath } = Astro.props;
 ---
 <header class="sticky top-3 z-50 mx-auto max-w-5xl px-3 sm:px-6">
   <div class="flex h-13 items-center justify-between gap-2 rounded-full border border-gold/30 bg-paper/92 px-3 shadow-xs backdrop-blur-xl sm:px-4">
-    <a href="/" class="flex shrink-0 items-center gap-2 rounded-full py-1 pr-2 text-ink transition-opacity hover:opacity-85"><Image src={avatarImg} alt="" width={64} height={64} class="size-7 shrink-0 rounded-full object-cover object-top shadow-2xs ring-1.5 ring-gold/65" /><span class="font-serif text-sm font-bold tracking-tight whitespace-nowrap sm:text-[15px]">{SITE.shortTitle}</span></a>
+    <a href="/" class="flex shrink-0 items-center gap-2 rounded-full py-1 pr-2 text-ink transition-opacity hover:opacity-85"><Image src={brandImg} alt="" width={64} height={64} class="size-7 shrink-0 rounded-full object-cover object-top shadow-2xs ring-1.5 ring-gold/65" /><span class="font-serif text-sm font-bold tracking-tight whitespace-nowrap sm:text-[15px]">{SITE.shortTitle}</span></a>
     <nav aria-label="主导航" class="hidden items-center gap-0.5 md:flex">{NAV_ITEMS.map((item) => { const active = isActiveNav(currentPath, item.href); return <a href={item.href} aria-current={active ? 'page' : undefined} class:list={['rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors', active ? 'bg-brand text-brand-ink shadow-2xs' : 'text-ink-muted hover:bg-surface-raised hover:text-ink']}>{item.label}</a>; })}</nav>
     <div class="flex shrink-0 items-center gap-1.5">
       <button type="button" data-open-palette aria-label="打开站内搜索" class="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-surface-raised/90 px-2.5 text-xs text-ink-muted transition-colors hover:border-gold/60 hover:text-ink sm:px-3"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" class="size-3.5" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="m13.5 13.5 3.5 3.5" stroke-linecap="round" /></svg><span class="hidden sm:inline">搜索</span><kbd class="hidden rounded border border-border bg-paper px-1.5 py-0.5 font-mono text-[10px] text-ink-muted sm:inline">⌘K</kbd></button>
