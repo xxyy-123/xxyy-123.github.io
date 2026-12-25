@@ -17,11 +17,11 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe('Site integrity, invariants I6-I7, image budget & code-reduction gates', () => {
-  it('reduces first-party source lines by > 55% vs 2,754-line baseline (strictly < 1,220 lines)', () => {
+  it('reduces first-party source lines by > 60% vs 2,754-line baseline (strictly < 1,100 lines)', () => {
     const codeExts = new Set(['.ts', '.js', '.astro', '.css']);
     const files = walk(SRC).filter((f) => codeExts.has(extname(f)));
     const totalLines = files.reduce((sum, f) => sum + readFileSync(f, 'utf8').split(/\r?\n/).length, 0);
-    expect(totalLines).toBeLessThan(Math.min(1220, Math.floor(BASELINE_FIRST_PARTY_LINES * 0.45)));
+    expect(totalLines).toBeLessThan(Math.min(1100, Math.floor(BASELINE_FIRST_PARTY_LINES * 0.4)));
   });
 
   it('B13: browser tab favicon and header brand mark use chibi icon while hero preserves original bg & avatar', () => {
@@ -117,5 +117,21 @@ describe('Site integrity, invariants I6-I7, image budget & code-reduction gates'
         expect(tag[0], `Missing height on img in ${f}`).toMatch(/\bheight=/);
       }
     }
+  });
+
+  it('B18: guards gilded opening medallion, single-Escape palette, Song-dynasty ink margins, .nojekyll, RSS & sitemap', () => {
+    const home = readFileSync(join(DIST, 'index.html'), 'utf8');
+    const curtain = home.match(/<div id="opening-curtain"[\s\S]*?<\/div>\s*<script/)?.[0] ?? '';
+    expect(curtain).toMatch(/brand-chibi\.[^"]+\.webp/);
+    expect(curtain).not.toMatch(/seal\.[^"]+\.webp/);
+    expect(curtain).toContain('orbit-spin');
+    expect(home).toMatch(/id="cmd-input"[^>]+type="text"/);
+    expect(home).toMatch(/margin-bamboo\.[^"]+\.webp/);
+    expect(home).toMatch(/margin-plum\.[^"]+\.webp/);
+    expect(home).toMatch(/margin-bamboo-dark\.[^"]+\.webp/);
+    expect(home).toMatch(/margin-plum-dark\.[^"]+\.webp/);
+    expect(readFileSync(join(DIST, 'rss.xml'), 'utf8')).toContain('我的第一篇博客');
+    expect(readFileSync(join(DIST, 'sitemap-index.xml'), 'utf8')).toContain('<sitemapindex');
+    expect(statSync(join(DIST, '.nojekyll')).isFile()).toBe(true);
   });
 });

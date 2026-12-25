@@ -1,11 +1,20 @@
 ---
 import { Image } from 'astro:assets';
-import sealImg from '@/assets/img/seal.png';
+import brandImg from '@/assets/img/brand-chibi.jpg';
 ---
-<div id="opening-curtain" role="presentation" aria-hidden="true" class="pointer-events-none fixed inset-0 z-[80] hidden select-none">
-  <div class="curtain-leaf curtain-l absolute inset-y-0 left-0 w-1/2 border-r border-gold/50 bg-paper dark:bg-[#0F1A15]" style="background-image:radial-gradient(circle at 100% 50%,color-mix(in oklab,var(--gold) 12%,transparent),transparent 65%);" />
-  <div class="curtain-leaf curtain-r absolute inset-y-0 right-0 w-1/2 border-l border-gold/50 bg-paper dark:bg-[#0F1A15]" style="background-image:radial-gradient(circle at 0% 50%,color-mix(in oklab,var(--gold) 12%,transparent),transparent 65%);" />
-  <div class="curtain-crest relative z-10 flex size-full flex-col items-center justify-center px-6 text-center"><div class="relative flex items-center justify-center"><span class="gold-ripple pointer-events-none absolute size-20 rounded-full border border-gold/75" /><Image src={sealImg} alt="" width={128} height={128} loading="eager" class="seal-drop relative size-16 rounded-xl shadow-lg ring-2 ring-gold/65" /></div><p class="mt-5 font-serif text-2xl font-bold tracking-[0.28em] text-ink">小香鸭鸭</p><p class="mt-1.5 font-serif text-xs tracking-[0.34em] text-gold-text">雪梅映窗 · 格物致知</p><span class="mt-7 font-mono text-[10px] tracking-widest text-ink-muted/80">轻点或按 ESC 跳过</span></div>
+<div id="opening-curtain" role="presentation" aria-hidden="true" class="pointer-events-none fixed inset-0 z-[80] hidden select-none overflow-hidden">
+  <div class="curtain-leaf curtain-l absolute inset-y-0 left-0 w-1/2 border-r border-gold/45 bg-paper dark:bg-[#0E1612]" style="background-image:radial-gradient(circle at 100% 48%,color-mix(in oklab,var(--gold) 16%,transparent),transparent 62%),linear-gradient(180deg,transparent 65%,color-mix(in oklab,var(--brand) 7%,transparent));"><div class="pointer-events-none absolute inset-y-6 left-6 right-2 border-y border-l border-gold/20" /></div>
+  <div class="curtain-leaf curtain-r absolute inset-y-0 right-0 w-1/2 border-l border-gold/45 bg-paper dark:bg-[#0E1612]" style="background-image:radial-gradient(circle at 0% 48%,color-mix(in oklab,var(--gold) 16%,transparent),transparent 62%),linear-gradient(180deg,transparent 65%,color-mix(in oklab,var(--brand) 7%,transparent));"><div class="pointer-events-none absolute inset-y-6 left-2 right-6 border-y border-r border-gold/20" /></div>
+  <div class="curtain-crest relative z-10 flex size-full flex-col items-center justify-center px-6 text-center"><div class="flex flex-col items-center rounded-full bg-[radial-gradient(closest-side,var(--paper)_62%,transparent_100%)] px-14 py-10 dark:bg-[radial-gradient(closest-side,#0E1612_62%,transparent_100%)]">
+    <div class="medallion-in relative flex size-32 items-center justify-center">
+      <span class="gold-ripple pointer-events-none absolute size-24 rounded-full border border-gold/75" />
+      <svg viewBox="0 0 128 128" class="orbit-spin pointer-events-none absolute inset-0 size-full text-gold/80" aria-hidden="true"><circle cx="64" cy="64" r="58" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" /><circle cx="64" cy="64" r="50" fill="none" stroke="currentColor" stroke-width="0.75" opacity="0.7" /><path d="M64 2l3 4-3 4-3-4Zm0 116l3 4-3 4-3-4ZM2 64l4-3 4 3-4 3Zm116 0l4-3 4 3-4 3Z" fill="currentColor" /></svg>
+      <div class="relative rounded-full bg-paper p-1.5 shadow-[0_14px_38px_-10px_color-mix(in_oklab,var(--gold)_55%,transparent)] ring-1 ring-gold/65"><Image src={brandImg} alt="" width={160} height={160} loading="eager" class="size-20 rounded-full object-cover object-top ring-1 ring-gold/40" /></div>
+    </div>
+    <p class="mt-5 font-serif text-2xl font-bold tracking-[0.38em] text-ink pl-[0.38em]">小香鸭鸭</p>
+    <div class="mt-2.5 flex items-center gap-3"><span class="h-px w-10 bg-gradient-to-r from-transparent to-gold/65" /><p class="font-serif text-xs tracking-[0.32em] text-gold-text pl-[0.32em]">竹影清风 · 格物致知</p><span class="h-px w-10 bg-gradient-to-l from-transparent to-gold/65" /></div>
+    <span class="mt-7 font-mono text-[10px] tracking-[0.2em] text-ink-muted/75">轻点或按 ESC 跳过</span>
+  </div></div>
 </div>
 <script is:inline>(function(){try{if(!sessionStorage.getItem('xxyy-opened')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var el=document.getElementById('opening-curtain');if(el){el.classList.remove('hidden','pointer-events-none');el.setAttribute('aria-hidden','false');}}}catch(e){}})();</script>
 <script>
@@ -18,8 +27,9 @@ import sealImg from '@/assets/img/seal.png';
     const el = document.getElementById('opening-curtain'); if (!el) return; let seen = false; try { seen = sessionStorage.getItem('xxyy-opened') === '1'; } catch {}
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!force && !shouldPlayOpening(seen, reduce)) { state = nextOpeningState(state, reduce ? 'reduced-motion' : 'already-seen'); syncEl(el); return; }
-    clearTimers(); state = nextOpeningState('idle', 'start'); try { sessionStorage.setItem('xxyy-opened', '1'); } catch {} el.classList.remove('hidden', 'is-split'); void el.offsetWidth; syncEl(el);
-    timers.push(window.setTimeout(() => el.classList.add('is-split'), 620), window.setTimeout(() => finish('complete'), 1240), window.setTimeout(() => finish('timeout'), 1800));
+    clearTimers(); state = nextOpeningState('idle', 'start'); try { sessionStorage.setItem('xxyy-opened', '1'); } catch {}
+    el.classList.remove('hidden', 'is-split'); void el.offsetWidth; syncEl(el);
+    timers.push(window.setTimeout(() => el.classList.add('is-split'), 760), window.setTimeout(() => finish('complete'), 1420), window.setTimeout(() => finish('timeout'), 1950));
   };
   const w = window as unknown as { __xxyyOpenInit?: boolean };
   if (!w.__xxyyOpenInit) { w.__xxyyOpenInit = true; addEventListener('xxyy:replay-opening', () => play(true)); document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-replay-opening]')) { play(true); return; } if (isOpeningBlocking(state) && (e.target as HTMLElement).closest('#opening-curtain')) finish('skip'); }); document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpeningBlocking(state)) finish('skip'); }); document.addEventListener('astro:page-load', () => { if (state === 'done') syncEl(document.getElementById('opening-curtain')); }); }
