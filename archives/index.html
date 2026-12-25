@@ -1,209 +1,39 @@
-<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>归档 | 小香鸭鸭的博客</title><meta name="author" content="小香鸭鸭"><meta name="copyright" content="小香鸭鸭"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#f3f1eb"><meta name="description" content="小香鸭鸭的个人博客">
-<meta property="og:type" content="website">
-<meta property="og:title" content="归档">
-<meta property="og:url" content="https://xxyy-123.github.io/archives/index.html">
-<meta property="og:site_name" content="小香鸭鸭的博客">
-<meta property="og:description" content="小香鸭鸭的个人博客">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://xxyy-123.github.io/img/avatar.jpg">
-<meta property="article:author" content="小香鸭鸭">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="https://xxyy-123.github.io/img/avatar.jpg"><script type="application/ld+json"></script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://xxyy-123.github.io/archives/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="stylesheet" href="/css/index.css?v=5.7.0"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.css" media="print" onload="this.media='all'"><script>
-    (() => {
-      
-    const saveToLocal = {
-      set: (key, value, ttl) => {
-        const data = { value }
-
-        if (ttl != null) {
-          data.expiry = Date.now() + ttl * 86400000
-        }
-
-        localStorage.setItem(key, JSON.stringify(data))
-      },
-      get: key => {
-        const itemStr = localStorage.getItem(key)
-        if (!itemStr) return
-
-        try {
-          const data = JSON.parse(itemStr)
-
-          if (data.expiry && Date.now() > data.expiry) {
-            localStorage.removeItem(key)
-            return
-          }
-
-          return data.value
-        } catch {
-          localStorage.removeItem(key)
-        }
-      }
-    }
-
-    const scriptCache = new Map()
-    const cssCache = new Map()
-    window.btf = {
-      saveToLocal,
-      getScript: (url, attr = {}) => {
-        if (scriptCache.has(url)) {
-          return scriptCache.get(url)
-        }
-
-        const promise = new Promise((resolve, reject) => {
-          const script = document.createElement('script')
-
-          script.src = url
-          script.async = true
-
-          for (const key in attr) {
-            script.setAttribute(key, attr[key])
-          }
-
-          script.onload = resolve
-          script.onerror = reject
-
-          document.head.appendChild(script)
-        })
-
-        scriptCache.set(url, promise)
-
-        return promise
-      },
-      getCSS: (url, id) => {
-        if (cssCache.has(url)) {
-          return cssCache.get(url)
-        }
-
-        const promise = new Promise((resolve, reject) => {
-          const link = document.createElement('link')
-
-          link.rel = 'stylesheet'
-          link.href = url
-
-          if (id) {
-            link.id = id
-          }
-
-          link.onload = resolve
-          link.onerror = reject
-
-          document.head.appendChild(link)
-        })
-
-        cssCache.set(url, promise)
-
-        return promise
-      },
-      addGlobalFn: (key, fn, name = false, parent = window) => {
-        if (!false && key.startsWith('pjax')) return
-        const globalFn = parent.globalFn || {}
-        globalFn[key] = globalFn[key] || {}
-        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
-        parent.globalFn = globalFn
-      }
-    }
-  
-      
-      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
-      const activateDarkMode = () => {
-        document.documentElement.dataset.theme = 'dark'
-        if (metaThemeColor !== null) {
-          metaThemeColor.setAttribute('content', '#111714')
-        }
-      }
-      const activateLightMode = () => {
-        document.documentElement.dataset.theme = 'light'
-        if (metaThemeColor !== null) {
-          metaThemeColor.setAttribute('content', '#f3f1eb')
-        }
-      }
-
-      btf.activateDarkMode = activateDarkMode
-      btf.activateLightMode = activateLightMode
-
-      const theme = saveToLocal.get('theme')
-    
-          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
-          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
-
-          if (theme === undefined) {
-            if (mediaQueryLight.matches) activateLightMode()
-            else if (mediaQueryDark.matches) activateDarkMode()
-            else {
-              const hour = new Date().getHours()
-              const start = 6
-              const end = 18
-              const isNight =
-                start < end
-                    ? hour < start || hour >= end
-                    : hour >= start || hour < end
-              isNight ? activateDarkMode() : activateLightMode()
-            }
-            mediaQueryDark.addEventListener('change', e => {
-              if (saveToLocal.get('theme') === undefined) {
-                e.matches ? activateDarkMode() : activateLightMode()
-              }
-            })
-          } else {
-            theme === 'light' ? activateLightMode() : activateDarkMode()
-          }
-        
-      
-      const asideStatus = saveToLocal.get('aside-status')
-      if (asideStatus !== undefined) {
-        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
-      }
-    
-      
-    const detectApple = () => {
-      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
-        document.documentElement.classList.add('apple')
-      }
-    }
-    detectApple()
-  
-    })()
-  </script><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@600;900&amp;display=swap" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
-  root: '/',
-  algolia: undefined,
-  localSearch: {"path":"/search.json","preload":true,"top_n_per_article":3,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
-  translate: undefined,
-  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":420,"highlightFullpage":false,"highlightMacStyle":true},
-  copy: {
-    success: '复制成功',
-    error: '复制失败',
-    noSupport: '浏览器不支持'
-  },
-  relativeDate: {
-    homepage: false,
-    post: false
-  },
-  runtime: '天',
-  dateSuffix: {
-    just: '刚刚',
-    min: '分钟前',
-    hour: '小时前',
-    day: '天前',
-    month: '个月前'
-  },
-  copyright: undefined,
-  lightbox: 'medium_zoom',
-  Snackbar: {"chs_to_cht":"已切换为繁体中文","cht_to_chs":"已切换为简体中文","day_to_night":"已切换为深色模式","night_to_day":"已切换为浅色模式","bgLight":"#3e7c59","bgDark":"#24352c","position":"bottom-left"},
-  infinitegrid: {
-    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
-    buttonText: '加载更多'
-  },
-  isPhotoFigcaption: false,
-  islazyloadPlugin: false,
-  isAnchor: true,
-  percent: {
-    toc: true,
-    rightside: true,
-  },
-  autoDarkmode: true
-}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
-  title: '归档',
-  isHighlightShrink: false,
-  isToc: false,
-  pageType: 'archive'
-}</script><link rel="preconnect" href="https://fonts.loli.net" crossorigin><link rel="stylesheet" href="/css/custom.css"><link rel="apple-touch-icon" sizes="180x180" href="/img/duck-mark-180.png"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/avatar.jpg'" alt="avatar"/ loading='lazy'></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">2</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">1</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/projects/"><i class="fa-fw fas fa-folder-open"></i><span> 作品集</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-feather"></i><span> 关于</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page fixed" id="page-header" style="background-image: url(/img/bg.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">小香鸭鸭的博客</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/projects/"><i class="fa-fw fas fa-folder-open"></i><span> 作品集</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-feather"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title">归档</h1></div></header><main class="layout" id="content-inner"><div id="archive"><div class="article-sort-title">全部文章 - 2</div><div class="article-sort"><div class="article-sort-item year">2026</div><div class="article-sort-item"><a class="article-sort-item-img" href="/2026/10/17/%E6%88%91%E7%9A%84%E7%AC%AC%E4%B8%80%E7%AF%87%E5%8D%9A%E5%AE%A2/" title="我的第一篇博客"><img src="/img/cover-first.jpg" alt="我的第一篇博客" onerror="this.onerror=null;this.src='/img/404.jpg'" loading='lazy'></a><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2026-10-17T07:50:33.000Z" title="发表于 2026-10-17 15:50:33">2026-10-17</time></div><a class="article-sort-item-title" href="/2026/10/17/%E6%88%91%E7%9A%84%E7%AC%AC%E4%B8%80%E7%AF%87%E5%8D%9A%E5%AE%A2/" title="我的第一篇博客">我的第一篇博客</a></div></div><div class="article-sort-item"><a class="article-sort-item-img" href="/2026/10/17/hello-world/" title="Hello World"><img src="/img/cover-hello.jpg" alt="Hello World" onerror="this.onerror=null;this.src='/img/404.jpg'" loading='lazy'></a><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2026-10-17T07:00:00.000Z" title="发表于 2026-10-17 15:00:00">2026-10-17</time></div><a class="article-sort-item-title" href="/2026/10/17/hello-world/" title="Hello World">Hello World</a></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/avatar.jpg'" alt="avatar"/ loading='lazy'></div><div class="author-info-name">小香鸭鸭</div><div class="author-info-description">计算机类本科生 · AI 应用开发方向<br>课余学习日语</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">2</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">1</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn" href="/projects/"><i class="fas fa-folder-open"></i><span>查看作品集</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/xxyy-123" target="_blank" title="GitHub"><i class="fab fa-github"></i></a></div></div><div class="sticky_layout"><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/2026/10/17/%E6%88%91%E7%9A%84%E7%AC%AC%E4%B8%80%E7%AF%87%E5%8D%9A%E5%AE%A2/" title="我的第一篇博客"><img src="/img/cover-first.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="我的第一篇博客"/ loading='lazy'></a><div class="content"><a class="title" href="/2026/10/17/%E6%88%91%E7%9A%84%E7%AC%AC%E4%B8%80%E7%AF%87%E5%8D%9A%E5%AE%A2/" title="我的第一篇博客">我的第一篇博客</a><time datetime="2026-10-17T07:50:33.000Z" title="发表于 2026-10-17 15:50:33">2026-10-17</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/10/17/hello-world/" title="Hello World"><img src="/img/cover-hello.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="Hello World"/ loading='lazy'></a><div class="content"><a class="title" href="/2026/10/17/hello-world/" title="Hello World">Hello World</a><time datetime="2026-10-17T07:00:00.000Z" title="发表于 2026-10-17 15:00:00">2026-10-17</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By 小香鸭鸭</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.0</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.0"></script><script src="/js/main.js?v=5.7.0"></script><script src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js"></script><script src="https://cdn.jsdelivr.net/npm/instant.page@5.2.0/instantpage.min.js" type="module"></script><script src="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.js"></script><div class="js-pjax"></div><script src="/js/custom.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章…（Ctrl + K）" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.0"></script></div></div></body></html>
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>文章归档 · 小香鸭鸭</title><meta name="description" content="按年份整理的全部博客文章归档。"><meta name="theme-color" content="#F5F2EA"><link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png?v=3"><link rel="shortcut icon" href="/img/favicon.ico?v=3"><link rel="apple-touch-icon" sizes="180x180" href="/img/duck-mark-180.png?v=3"><link rel="alternate" type="application/rss+xml" title="小香鸭鸭的博客" href="/rss.xml"><link rel="preconnect" href="https://fonts.loli.net" crossorigin><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@500;700&display=swap"><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.BFfqj1ee.js"></script><script>(function(){var a=function(){var s=null;try{s=localStorage.getItem('xxyy-theme')}catch(e){}var d=s==='dark'||(!s&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#0E1411':'#F5F2EA')};a();if(!window.__xxyyThemeHook){window.__xxyyThemeHook=true;document.addEventListener('astro:after-swap',a)}})();</script><style>@keyframes astroFadeInOut{0%{opacity:1}to{opacity:0}}@keyframes astroFadeIn{0%{opacity:0;mix-blend-mode:plus-lighter}to{opacity:1;mix-blend-mode:plus-lighter}}@keyframes astroFadeOut{0%{opacity:1;mix-blend-mode:plus-lighter}to{opacity:0;mix-blend-mode:plus-lighter}}@keyframes astroSlideFromRight{0%{transform:translate(100%)}}@keyframes astroSlideFromLeft{0%{transform:translate(-100%)}}@keyframes astroSlideToRight{to{transform:translate(100%)}}@keyframes astroSlideToLeft{to{transform:translate(-100%)}}@media (prefers-reduced-motion){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*),[data-astro-transition-scope]{animation:none!important}}
+</style>
+<link rel="stylesheet" href="/_astro/index.D_HhBp9m.css"><script type="module" src="/_astro/page.IvKoM_B8.js"></script><style>[data-astro-transition-scope="astro-qqs3nrhz-1"] { view-transition-name: post-title-my-first-blog; }@layer astro { ::view-transition-old(post-title-my-first-blog) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(post-title-my-first-blog) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(post-title-my-first-blog) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(post-title-my-first-blog) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-qqs3nrhz-1"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-qqs3nrhz-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-qqs3nrhz-1"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-qqs3nrhz-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-qqs3nrhz-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-qqs3nrhz-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-qqs3nrhz-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-qqs3nrhz-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style></head> <body class="flex min-h-dvh flex-col bg-paper text-ink selection:bg-brand/20 selection:text-ink"> <div id="opening-curtain" role="presentation" aria-hidden="true" class="pointer-events-none fixed inset-0 z-[80] hidden select-none overflow-hidden"> <div class="curtain-leaf curtain-l absolute inset-y-0 left-0 w-1/2 border-r border-gold/45 bg-paper dark:bg-[#0E1612]" style="background-image:radial-gradient(circle at 100% 48%,color-mix(in oklab,var(--gold) 16%,transparent),transparent 62%),linear-gradient(180deg,transparent 65%,color-mix(in oklab,var(--brand) 7%,transparent));"><div class="pointer-events-none absolute inset-y-6 left-6 right-2 border-y border-l border-gold/20"></div></div> <div class="curtain-leaf curtain-r absolute inset-y-0 right-0 w-1/2 border-l border-gold/45 bg-paper dark:bg-[#0E1612]" style="background-image:radial-gradient(circle at 0% 48%,color-mix(in oklab,var(--gold) 16%,transparent),transparent 62%),linear-gradient(180deg,transparent 65%,color-mix(in oklab,var(--brand) 7%,transparent));"><div class="pointer-events-none absolute inset-y-6 left-2 right-6 border-y border-r border-gold/20"></div></div> <div class="curtain-crest relative z-10 flex size-full flex-col items-center justify-center px-6 text-center"><div class="flex flex-col items-center rounded-full bg-[radial-gradient(closest-side,var(--paper)_72%,transparent_100%)] px-20 py-14 dark:bg-[radial-gradient(closest-side,#0E1612_72%,transparent_100%)]"> <div class="medallion-in relative flex size-32 items-center justify-center"> <span class="gold-ripple pointer-events-none absolute size-24 rounded-full border border-gold/75"></span> <svg viewBox="0 0 128 128" class="orbit-spin pointer-events-none absolute inset-0 size-full text-gold/80" aria-hidden="true"><circle cx="64" cy="64" r="58" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5"></circle><circle cx="64" cy="64" r="50" fill="none" stroke="currentColor" stroke-width="0.75" opacity="0.7"></circle><path d="M64 2l3 4-3 4-3-4Zm0 116l3 4-3 4-3-4ZM2 64l4-3 4 3-4 3Zm116 0l4-3 4 3-4 3Z" fill="currentColor"></path></svg> <div class="relative rounded-full bg-paper p-1.5 shadow-[0_14px_38px_-10px_color-mix(in_oklab,var(--gold)_55%,transparent)] ring-1 ring-gold/65"><img src="/_astro/brand-chibi.802t9BJp_2dW03h.webp" alt loading="eager" decoding="async" fetchpriority="auto" width="160" height="160" class="size-20 rounded-full object-cover object-top ring-1 ring-gold/40"></div> </div> <p class="mt-5 font-serif text-2xl font-bold tracking-[0.38em] text-ink pl-[0.38em]">小香鸭鸭</p> <div class="mt-2.5 flex items-center gap-3"><span class="h-px w-10 bg-gradient-to-r from-transparent to-gold/65"></span><p class="font-serif text-xs tracking-[0.32em] text-gold-text pl-[0.32em]">竹影清风 · 格物致知</p><span class="h-px w-10 bg-gradient-to-l from-transparent to-gold/65"></span></div> <span class="mt-7 font-mono text-[10px] tracking-[0.2em] text-ink-muted/75">轻点或按 ESC 跳过</span> </div></div> </div> <script>(function(){try{if(!sessionStorage.getItem('xxyy-opened')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var el=document.getElementById('opening-curtain');if(el){el.classList.remove('hidden','pointer-events-none');el.setAttribute('aria-hidden','false');}}}catch(e){}})();</script> <script type="module">const m=(e,t)=>!e&&!t,o=(e,t)=>e==="done"?"done":t==="start"?"playing":"done",d=e=>e==="playing";let n="idle",a=[];const p=()=>{a.forEach(clearTimeout),a=[]},s=e=>{if(!e)return;const t=d(n);e.classList.toggle("pointer-events-none",!t),e.setAttribute("aria-hidden",t?"false":"true"),n==="done"&&(e.classList.add("hidden"),e.classList.remove("is-split"))},i=e=>{p(),n=o(n,e),s(document.getElementById("opening-curtain"))},r=(e=!1)=>{const t=document.getElementById("opening-curtain");if(!t)return;let c=!1;try{c=sessionStorage.getItem("xxyy-opened")==="1"}catch{}const l=matchMedia("(prefers-reduced-motion: reduce)").matches;if(!e&&!m(c,l)){n=o(n,l?"reduced-motion":"already-seen"),s(t);return}p(),n=o("idle","start");try{sessionStorage.setItem("xxyy-opened","1")}catch{}t.classList.remove("hidden","is-split"),t.offsetWidth,s(t),a.push(window.setTimeout(()=>t.classList.add("is-split"),760),window.setTimeout(()=>i("complete"),1420),window.setTimeout(()=>i("timeout"),1950))},u=window;u.__xxyyOpenInit||(u.__xxyyOpenInit=!0,addEventListener("xxyy:replay-opening",()=>r(!0)),document.addEventListener("click",e=>{if(e.target.closest("[data-replay-opening]")){r(!0);return}d(n)&&e.target.closest("#opening-curtain")&&i("skip")}),document.addEventListener("keydown",e=>{e.key==="Escape"&&d(n)&&i("skip")}),document.addEventListener("astro:page-load",()=>{n==="done"&&s(document.getElementById("opening-curtain"))}));r(!1);</script><div aria-hidden="true" class="pointer-events-none fixed inset-0 z-0 hidden overflow-hidden select-none xl:block"> <div class="absolute inset-y-0 left-0 w-36 bg-gradient-to-r from-brand/[0.04] via-gold/[0.02] to-transparent dark:from-brand/[0.07]"></div> <div class="absolute inset-y-0 right-0 w-36 bg-gradient-to-l from-gold/[0.05] via-accent/[0.02] to-transparent dark:from-gold/[0.06]"></div> <div class="absolute top-28 left-6 flex flex-col items-center gap-3 2xl:left-8"><span class="h-14 w-px bg-gradient-to-b from-transparent to-gold/55"></span><span class="size-1.5 rotate-45 bg-gold/65"></span><span class="font-serif text-[11px] tracking-[0.34em] text-gold-text/65" style="writing-mode:vertical-rl;">竹影清风 · 丙午冬月</span><span class="h-24 w-px bg-gradient-to-b from-gold/45 to-transparent"></span></div> <img src="/_astro/margin-bamboo.BfinTzqh_1cBwU1.webp" alt decoding="async" loading="lazy" fetchpriority="auto" width="420" height="652" class="breeze-bamboo absolute bottom-0 -left-4 block h-auto w-56 opacity-[0.42] dark:hidden 2xl:w-68"> <img src="/_astro/margin-bamboo-dark.DjsEw6cT_22G7vI.webp" alt decoding="async" loading="lazy" fetchpriority="auto" width="420" height="652" class="breeze-bamboo absolute bottom-0 -left-4 hidden h-auto w-56 opacity-[0.44] dark:block 2xl:w-68"> <img src="/_astro/margin-plum.Cs1E_qIn_1pCOSy.webp" alt decoding="async" loading="lazy" fetchpriority="auto" width="420" height="443" class="breeze-plum absolute top-8 -right-4 block h-auto w-56 opacity-[0.54] dark:hidden 2xl:w-68"> <img src="/_astro/margin-plum-dark.D2PEnmrT_Z1QRATT.webp" alt decoding="async" loading="lazy" fetchpriority="auto" width="420" height="443" class="breeze-plum absolute top-8 -right-4 hidden h-auto w-56 opacity-[0.58] dark:block 2xl:w-68"> <div class="absolute right-6 bottom-24 flex flex-col items-center gap-3 2xl:right-8"><span class="h-20 w-px bg-gradient-to-b from-transparent to-gold/45"></span><span class="font-serif text-[11px] tracking-[0.34em] text-gold-text/65" style="writing-mode:vertical-rl;">格物致知 · 鸭鸭手记</span><span class="size-1.5 rotate-45 bg-gold/65"></span><span class="h-12 w-px bg-gradient-to-b from-gold/55 to-transparent"></span></div> </div> <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-brand-ink">跳到正文</a>  <header class="sticky top-3 z-50 mx-auto max-w-5xl px-3 sm:px-6"> <div class="flex h-13 items-center justify-between gap-2 rounded-full border border-gold/30 bg-paper/92 px-3 shadow-xs backdrop-blur-xl sm:px-4"> <a href="/" class="flex shrink-0 items-center gap-2 rounded-full py-1 pr-2 text-ink transition-opacity hover:opacity-85"><img src="/_astro/brand-chibi.802t9BJp_1JjJ3Q.webp" alt loading="lazy" decoding="async" fetchpriority="auto" width="64" height="64" class="size-7 shrink-0 rounded-full object-cover object-top shadow-2xs ring-1.5 ring-gold/65"><span class="font-serif text-sm font-bold tracking-tight whitespace-nowrap sm:text-[15px]">小香鸭鸭</span></a> <nav aria-label="主导航" class="hidden items-center gap-0.5 md:flex"><a href="/" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors text-ink-muted hover:bg-surface-raised hover:text-ink">首页</a><a href="/projects/" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors text-ink-muted hover:bg-surface-raised hover:text-ink">作品集</a><a href="/archives/" aria-current="page" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors bg-brand text-brand-ink shadow-2xs">归档</a><a href="/tags/" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors text-ink-muted hover:bg-surface-raised hover:text-ink">标签</a><a href="/about/" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors text-ink-muted hover:bg-surface-raised hover:text-ink">关于</a><a href="/engineering/" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors text-ink-muted hover:bg-surface-raised hover:text-ink">工程</a></nav> <div class="flex shrink-0 items-center gap-1.5"> <button type="button" data-open-palette aria-label="打开站内搜索" class="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-surface-raised/90 px-2.5 text-xs text-ink-muted transition-colors hover:border-gold/60 hover:text-ink sm:px-3"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" class="size-3.5" aria-hidden="true"><circle cx="9" cy="9" r="5.5"></circle><path d="m13.5 13.5 3.5 3.5" stroke-linecap="round"></path></svg><span class="hidden sm:inline">搜索</span><kbd class="hidden rounded border border-border bg-paper px-1.5 py-0.5 font-mono text-[10px] text-ink-muted sm:inline">⌘K</kbd></button> <button type="button" data-theme-toggle aria-label="切换深浅色主题" class="inline-flex size-9 items-center justify-center rounded-full border border-border bg-surface-raised/90 text-ink transition-colors hover:border-gold/60 hover:text-brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="block size-4 dark:hidden" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"></path></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="hidden size-4 dark:block" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" stroke-linecap="round"></path></svg></button> <button type="button" data-drawer-open aria-label="打开导航菜单" aria-controls="mobile-drawer" class="inline-flex size-9 items-center justify-center rounded-full border border-border bg-surface-raised/90 text-ink transition-colors hover:border-gold/60 md:hidden"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" class="size-4" aria-hidden="true"><path d="M3.5 6h13M3.5 10h13M3.5 14h13" stroke-linecap="round"></path></svg></button> </div> </div> </header> <dialog id="mobile-drawer" aria-label="移动导航" class="m-0 ml-auto h-dvh max-h-dvh w-[min(86vw,320px)] max-w-full overflow-x-hidden overflow-y-auto border-l border-gold/30 bg-paper p-5 text-ink shadow-2xl"> <div class="flex items-center justify-between border-b border-border pb-4"><span class="font-serif text-base font-bold text-ink">小香鸭鸭</span><button type="button" data-drawer-close aria-label="关闭导航菜单" class="inline-flex size-8 items-center justify-center rounded-full border border-border bg-surface text-ink-muted hover:text-ink"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" class="size-4" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" stroke-linecap="round"></path></svg></button></div> <nav aria-label="移动主导航" class="mt-4 flex flex-col gap-1"> <a href="/" class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors text-ink hover:bg-surface">首页</a><a href="/projects/" class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors text-ink hover:bg-surface">作品集</a><a href="/archives/" aria-current="page" class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors bg-brand text-brand-ink">归档</a><a href="/tags/" class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors text-ink hover:bg-surface">标签</a><a href="/about/" class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors text-ink hover:bg-surface">关于</a><a href="/engineering/" class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors text-ink hover:bg-surface">工程</a> <div class="gilded-divider my-2"></div> <a href="/categories/" class="rounded-xl px-3.5 py-2 text-sm text-ink-muted hover:bg-surface hover:text-ink">文章分类</a><a href="/projects/demo/" class="rounded-xl px-3.5 py-2 text-sm text-ink-muted hover:bg-surface hover:text-ink">裁图复核实验室</a><a href="/projects/timeline-demo/" class="rounded-xl px-3.5 py-2 text-sm text-ink-muted hover:bg-surface hover:text-ink">时间线样例</a><a href="https://github.com/xxyy-123" target="_blank" rel="noopener noreferrer" class="rounded-xl px-3.5 py-2 text-sm text-ink-muted hover:bg-surface hover:text-ink">GitHub ↗</a> </nav> </dialog> <main id="main" class="relative z-10 mx-auto w-full max-w-5xl flex-1 px-4 pt-8 pb-6 sm:px-6"> <header class="relative pb-6"> <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"> <div><p class="font-mono text-xs tracking-wider text-gold-text uppercase">Archives</p><h1 class="mt-1 font-serif text-3xl font-bold tracking-tight text-ink sm:text-4xl">文章归档</h1></div> <span class="shrink-0 font-mono text-xs tabular-nums text-ink-muted">共 1 篇</span> </div> <div class="gilded-divider mt-6" aria-hidden="true"></div> </header> <div class="mt-8 space-y-10"><section><div class="mb-4 flex items-baseline gap-3"><h2 class="font-serif text-2xl font-bold tabular-nums text-brand">2026</h2><span class="font-mono text-xs tabular-nums text-gold-text">1 篇</span></div><ol class="space-y-3"><li data-spotlight class="card-craft card-lift p-4 sm:p-5"><div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center"><a href="/2026/10/17/我的第一篇博客/" class="font-serif text-lg font-bold text-ink hover:text-brand" data-astro-transition-scope="astro-qqs3nrhz-1">我的第一篇博客</a><time datetime="2026-10-17T07:50:33.000Z" class="shrink-0 font-mono text-xs tabular-nums text-ink-muted">2026-10-17</time></div><p class="mt-1.5 text-sm text-ink-muted">大家好！这是我的个人博客！我学会了用 Hexo 搭建属于自己的网站！</p><div class="mt-3 flex flex-wrap items-center gap-2 text-xs"><a href="/categories/" class="rounded-full bg-brand/10 px-2.5 py-0.5 font-medium text-brand">建站笔记</a><a href="/tags/%E4%B8%AA%E4%BA%BA%E5%8D%9A%E5%AE%A2/" class="rounded-full border border-border bg-paper px-2.5 py-0.5 text-ink-muted hover:border-gold/60 hover:text-brand">#个人博客</a></div></li></ol></section></div> </main> <footer class="mt-20 bg-surface/55"> <div class="gilded-divider" aria-hidden="true"></div> <div class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-ink-muted sm:flex-row sm:px-6"> <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1"><span class="font-serif font-bold text-ink">© 2026 小香鸭鸭</span><span aria-hidden="true" class="text-gold/60">·</span><span class="text-xs">Astro 5 · 新中式数字工艺</span></div> <nav aria-label="页脚导航" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium"><a href="/categories/" class="transition-colors hover:text-brand">分类</a><a href="/engineering/" class="transition-colors hover:text-brand">工程验证</a><a href="/rss.xml" class="transition-colors hover:text-brand">RSS</a><a href="https://github.com/xxyy-123" target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-brand">GitHub</a><button type="button" data-replay-opening class="cursor-pointer text-gold-text transition-colors hover:text-accent">重播开场</button></nav> </div> </footer><dialog id="cmd-palette" data-gh="https://github.com/xxyy-123" aria-label="站内命令与搜索面板" class="m-auto mt-[12vh] w-[min(92vw,580px)] max-w-full overflow-hidden rounded-2xl border border-gold/35 bg-surface-raised p-0 text-ink shadow-2xl"> <div class="flex items-center gap-2.5 border-b border-border px-4 py-3"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" class="size-4 shrink-0 text-ink-muted" aria-hidden="true"><circle cx="9" cy="9" r="5.5"></circle><path d="m13.5 13.5 3.5 3.5" stroke-linecap="round"></path></svg><input id="cmd-input" type="text" autocomplete="off" spellcheck="false" placeholder="搜索文章、作品、实验或快捷操作…" aria-label="搜索全站内容" class="w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"><kbd class="shrink-0 rounded border border-border bg-paper px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">ESC</kbd></div> <div id="cmd-list" role="listbox" aria-label="搜索结果" class="max-h-[55vh] overflow-y-auto p-2"></div> <div class="flex items-center justify-between border-t border-border bg-surface px-4 py-2 text-[11px] text-ink-muted"><span><kbd class="font-mono">↑↓</kbd> 选择 · <kbd class="font-mono">↵</kbd> 打开</span><span id="cmd-count" class="tabular-nums">快捷操作</span></div> </dialog> <script type="module" src="/_astro/CommandPalette.astro_astro_type_script_index_0_lang.CToH70Y6.js"></script> <button id="back-to-top" type="button" aria-label="返回顶部" class="pointer-events-none fixed right-5 bottom-5 z-30 inline-flex size-11 items-center justify-center rounded-full border border-gold/40 bg-surface-raised/92 text-ink opacity-0 shadow-md backdrop-blur-md transition-all duration-300 hover:border-brand/60 hover:text-brand active:scale-95"><svg viewBox="0 0 40 40" class="absolute inset-0 size-full -rotate-90" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="var(--border)" stroke-width="1.5"></circle><circle id="btt-ring" cx="20" cy="20" r="18" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1"></circle></svg><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="relative size-4" aria-hidden="true"><path d="M10 15V5m-4 4 4-4 4 4" stroke-linecap="round" stroke-linejoin="round"></path></svg></button> <script type="module">const a=r=>{document.documentElement.dataset.theme=r?"dark":"light";try{localStorage.setItem("xxyy-theme",r?"dark":"light")}catch{}document.querySelector('meta[name="theme-color"]')?.setAttribute("content",r?"#0E1411":"#F5F2EA")},d=r=>{const n=document.documentElement.dataset.theme!=="dark",e=document.startViewTransition;if(!e||matchMedia("(prefers-reduced-motion: reduce)").matches){a(n);return}const o=r?.getBoundingClientRect(),s=o?o.left+o.width/2:innerWidth/2,t=o?o.top+o.height/2:0,c=document.documentElement;c.style.setProperty("--bx",`${s}px`),c.style.setProperty("--by",`${t}px`),c.style.setProperty("--br",`${Math.hypot(Math.max(s,innerWidth-s),Math.max(t,innerHeight-t))}px`),c.classList.add("theme-bloom"),e.call(document,()=>a(n)).finished.finally(()=>c.classList.remove("theme-bloom"))},m=()=>{const r="rounded-md border border-border bg-paper/90 px-2 py-0.5 text-[11px] font-medium text-ink-muted backdrop-blur-xs transition-colors hover:border-brand/60 hover:text-brand";document.querySelectorAll(".prose-craft pre.astro-code").forEach(n=>{if(n.parentElement?.classList.contains("code-wrap"))return;const e=Object.assign(document.createElement("div"),{className:"code-wrap"}),o=Object.assign(document.createElement("div"),{className:"absolute top-2 right-2 z-10 flex items-center gap-1.5"});n.before(e),e.append(n);const s=Object.assign(document.createElement("button"),{type:"button",textContent:"复制",className:r});if(s.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(n.textContent??""),s.textContent="已复制 ✓",setTimeout(()=>{s.textContent="复制"},1600)}catch{}}),o.append(s),n.scrollHeight>260){e.classList.add("is-collapsed");const t=Object.assign(document.createElement("button"),{type:"button",textContent:"展开",className:r});t.addEventListener("click",()=>{t.textContent=e.classList.toggle("is-collapsed")?"展开":"收起"}),o.prepend(t)}e.append(o)})},l=()=>{const r=Math.min(1,Math.max(0,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)));document.documentElement.style.setProperty("--scroll-p",r.toFixed(4));const n=document.getElementById("btt-ring"),e=document.getElementById("back-to-top");n&&(n.style.strokeDashoffset=(113.1*(1-r)).toFixed(1)),e&&(e.classList.toggle("opacity-0",scrollY<=240),e.classList.toggle("pointer-events-none",scrollY<=240))},i=window;if(!i.__xxyyShell){i.__xxyyShell=!0;let r=0,n=null;addEventListener("scroll",()=>{r||(r=requestAnimationFrame(()=>{r=0,l()}))},{passive:!0}),addEventListener("xxyy:toggle-theme",()=>d(document.querySelector("[data-theme-toggle]"))),document.addEventListener("pointermove",e=>{const o=e.target,s=o?.closest("[data-spotlight]"),t=o?.closest("[data-tilt]");if(s){const c=s.getBoundingClientRect();s.style.setProperty("--mx",`${e.clientX-c.left}px`),s.style.setProperty("--my",`${e.clientY-c.top}px`)}if(n&&n!==t&&(n.style.setProperty("--rx","0deg"),n.style.setProperty("--ry","0deg"),n=null),t){const c=t.getBoundingClientRect();t.style.setProperty("--ry",`${((e.clientX-c.left)/c.width-.5)*6}deg`),t.style.setProperty("--rx",`${(.5-(e.clientY-c.top)/c.height)*6}deg`),n=t}},{passive:!0}),document.addEventListener("click",e=>{const o=e.target,s=o.closest("[data-theme-toggle]"),t=document.getElementById("mobile-drawer");if(s){d(s);return}if(o.closest("[data-drawer-open]")&&t&&!t.open){t.showModal();return}if(t?.open&&(o.closest("[data-drawer-close]")||o===t||o.closest("#mobile-drawer a"))){t.close();return}o.closest("#back-to-top")&&scrollTo({top:0,behavior:"smooth"})}),document.addEventListener("astro:page-load",()=>{m(),l()})}m();l();</script> </body> </html>
