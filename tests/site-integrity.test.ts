@@ -198,6 +198,8 @@ describe('Site integrity, invariants I6-I7, image budget & code-reduction gates'
     expect(about).toContain('id="contact"');
     expect(about).toMatch(/avatar\.[^"]+\.webp[^>]+loading="eager"/);
     expect(about).toMatch(/seal\.[^"]+\.webp[^>]+loading="eager"/);
+    expect(about).toMatch(/duckling\.[^"]+\.webp[^>]+loading="eager"/);
+    expect(about).not.toContain('🦆');
     expect(timeline).toContain('React、ReactDOM、React Router、Axios');
     expect(guard).toContain('whitespace-nowrap');
     expect(notFound).not.toContain('⌘K');
