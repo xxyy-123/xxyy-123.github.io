@@ -10,10 +10,10 @@ export interface ProjectItem {
 export const SITE = {
   title: '小香鸭鸭的博客', shortTitle: '小香鸭鸭', author: '小香鸭鸭', role: '计算机类本科生',
   headlineTop: '正在学习', headlineAccent: 'AI 应用开发',
-  lead: '用 Python、TypeScript / Node.js 做教育类 AI 应用、开发工具与轻量前端，课余学日语。',
-  status: '正在寻找 AI 应用 / 产品 / 全栈 / 测试 / 运维实习，欢迎交流',
+  lead: '用 Python、TypeScript / Node.js 做 AI 应用、开发工具与轻量 Web 产品。',
+  status: '正在寻找实习机会，欢迎交流',
   url: 'https://xxyy-123.github.io', github: 'https://github.com/xxyy-123', githubHandle: 'xxyy-123',
-  description: '小香鸭鸭的个人博客与作品集：计算机类本科生，专注 AI 应用、全栈与测试实践，课余学日语。',
+  description: '小香鸭鸭的个人博客与作品集：计算机类本科生，专注 AI 应用、开发工具与 Web 工程实践。',
   licenseName: 'CC BY-NC-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
 } as const;
 export const NAV_ITEMS = [{ label: '首页', href: '/' }, { label: '作品集', href: '/projects/' }, { label: '归档', href: '/archives/' }, { label: '标签', href: '/tags/' }, { label: '关于', href: '/about/' }, { label: '工程', href: '/engineering/' }] as const;

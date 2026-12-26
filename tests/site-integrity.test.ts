@@ -210,7 +210,7 @@ describe('Site integrity, invariants I6-I7, image budget & code-reduction gates'
     }
     expect(examLab).toContain('id="ex-tab-grading"');
     expect(examLab).toContain('id="ex-tab-blank"');
-    const bannedPublic = /Q6A|Q10|Q74|打脸|36,233×|10750×|退出码 2|与 C(?![a-zA-Z])|、C(?![a-zA-Z])|C 语言|全权负责/;
+    const bannedPublic = /Q6A|Q10|Q74|打脸|36,233×|10750×|退出码 2|与 C(?![a-zA-Z])|、C(?![a-zA-Z])|C 语言|全权负责|学日语|AI 应用 \/ 产品 \/ 全栈/;
     for (const rel of ['index.html', 'about/index.html', 'engineering/index.html', 'projects/review/index.html', 'projects/guard/index.html', 'projects/exam/index.html', 'projects/timeline/index.html', 'projects/guard-demo/index.html']) {
       const html = readFileSync(join(DIST, ...rel.split('/')), 'utf8');
       expect(html, `Banned mismatch term in ${rel}`).not.toMatch(bannedPublic);
