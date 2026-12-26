@@ -8,15 +8,15 @@ import sealImg from '@/assets/img/seal.png';
 <BaseLayout title="关于我" description={SITE.description} currentPath="/about/">
   <div class="grid gap-8 lg:grid-cols-12 lg:items-start">
     <aside class="card-craft relative p-6 text-center lg:col-span-4">
-      <Image src={avatarImg} alt={SITE.author} width={224} height={224} class="mx-auto size-28 rounded-full object-cover shadow-md ring-2 ring-gold/60" />
+      <div class="mx-auto size-28 overflow-hidden rounded-full bg-paper shadow-md ring-2 ring-gold/60"><Image src={avatarImg} alt={SITE.author} width={224} height={224} loading="eager" decoding="sync" fetchpriority="high" class="size-full object-cover" /></div>
       <h1 class="mt-4 font-serif text-xl font-bold text-ink">{SITE.shortTitle}</h1><p class="mt-1 text-xs font-medium text-gold-text">{SITE.role}</p><p class="mt-3 rounded-xl border border-gold/30 bg-paper px-3 py-2 text-xs text-ink-muted">{SITE.status}</p>
-      <div class="mt-4 flex flex-wrap justify-center gap-2 text-xs font-medium"><a href={SITE.github} target="_blank" rel="noopener noreferrer" class="btn-sheen rounded-full bg-brand px-3.5 py-1.5 text-brand-ink transition-transform hover:opacity-95 active:scale-[0.98]">GitHub ↗</a><a href="/projects/" class="rounded-full border border-gold/40 bg-surface-raised px-3.5 py-1.5 text-ink hover:border-brand/50 hover:text-brand active:scale-[0.98]">看作品集</a></div>
-      <Image src={sealImg} alt="朱砂印" width={64} height={64} class="pointer-events-none absolute right-3 bottom-3 size-9 -rotate-6 rounded opacity-90" />
+      <div class="mt-4 flex flex-wrap justify-center gap-2 text-xs font-medium"><a href={SITE.github} target="_blank" rel="noopener noreferrer" class="btn-sheen rounded-full bg-brand px-3.5 py-2 text-brand-ink transition-transform hover:opacity-95 active:scale-[0.98]">GitHub ↗</a><a href="/projects/" class="rounded-full border border-gold/40 bg-surface-raised px-3.5 py-2 text-ink hover:border-brand/50 hover:text-brand active:scale-[0.98]">看作品集</a></div>
+      <Image src={sealImg} alt="朱砂印" width={64} height={64} loading="eager" decoding="sync" fetchpriority="high" class="pointer-events-none absolute right-3 bottom-3 size-9 -rotate-6 rounded opacity-90" />
     </aside>
     <article class="prose-craft card-craft p-6 sm:p-8 lg:col-span-8">
-      <h2 class="mt-0!">你好呀，我是小香鸭鸭 🦆</h2><p>欢迎来到我的个人博客与作品集。这里记录我学习 AI 应用开发、折腾开发工具、写博客与课余学习日语的日常与实践复盘。</p>
-      <h2>现在在做什么</h2><ul><li>就读计算机类本科专业，持续学习并实践 <strong>AI 应用开发</strong> 与前端工程。</li><li>用 Python、C 与 TypeScript 做教育类小工具、Agent 辅助开发工具与轻量 Web 应用。</li><li>课余坚持学习日语，记录学习笔记和阶段性项目实验。</li><li>{SITE.status}。</li></ul>
-      <h2>在哪里找到我</h2><ul><li>GitHub：<a href={SITE.github} target="_blank" rel="noopener noreferrer">@{SITE.githubHandle}</a></li><li>项目与实验：<a href="/projects/">开发作品集</a>（含 <a href="/projects/demo/">裁图实验室</a>、<a href="/projects/guard-demo/">账本门禁</a>、<a href="/projects/exam-demo/">真题守卫</a>、<a href="/projects/timeline-demo/">时间线样例</a>）</li><li>工程实践：<a href="/engineering/">工程验证展板</a> · <a href="/rss.xml">RSS 订阅</a></li></ul>
+      <h2 class="mt-0!">你好呀，我是小香鸭鸭 🦆</h2><p>欢迎来到我的个人博客与作品集。这里记录我学习 AI 应用开发、折腾开发工具、做前后端与自动化测试实践，以及课余学日语的复盘。</p>
+      <h2>现在在做什么</h2><ul><li>就读计算机类本科专业，持续实践 <strong>AI 应用开发</strong>、Web 全栈与自动化测试。</li><li>用 Python、TypeScript / Node.js 做教育类小工具、AI 协作工具与轻量前端。</li><li>课余坚持学习日语，把真实踩过的坑写成可交互演示和复盘文章。</li></ul>
+      <h2 id="contact" class="scroll-mt-24">实习交流与简历获取</h2><p>目前正在寻找 <strong>AI 应用开发 / AI 产品 / 全栈 / 软件测试 / 应用运维</strong> 相关实习，可现场也可远程衔接日常，随时可到岗。</p><ul><li><strong>简历与约面方式：</strong>为保护个人隐私，公开站点不展示手机号与私人邮箱；如您是通过求职投递访问本站，可直接回复简历附件中的联系邮箱，或通过 <a href={SITE.github} target="_blank" rel="noopener noreferrer">GitHub @{SITE.githubHandle}</a> 留言交流。</li><li><strong>项目与交互体验：</strong><a href="/projects/">开发作品集</a>（含 <a href="/projects/demo/">裁图实验</a>、<a href="/projects/guard-demo/">规则账本剧场</a>、<a href="/projects/exam-demo/">真题守卫</a>、<a href="/projects/timeline-demo/">语音时间线</a>）</li><li><strong>工程质量与订阅：</strong><a href="/engineering/">工程验证展板</a> · <a href="/rss.xml">RSS 订阅</a></li></ul>
     </article>
   </div>
 </BaseLayout>

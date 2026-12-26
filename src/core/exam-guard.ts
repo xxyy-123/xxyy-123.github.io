@@ -1,4 +1,6 @@
 export type AnswerStatus = 'unverified' | 'verified';
+export type ExamLabTab = 'grading' | 'blank';
+export const nextExamTab = (tab: ExamLabTab): ExamLabTab => (tab === 'blank' ? 'blank' : 'grading');
 export type BlankWriteCode = 'ACCEPTED' | 'VERIFIED_PROTECTED' | 'MISSING_BLANK' | 'EMPTY_BLANK' | 'NON_CONTIGUOUS';
 export type OptionVisualKind = 'idle' | 'selected' | 'correct_green' | 'wrong_red' | 'answer_red';
 export interface OptionVisualState { kind: OptionVisualKind; badge: string; }

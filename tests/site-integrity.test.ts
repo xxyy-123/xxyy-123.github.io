@@ -184,4 +184,36 @@ describe('Site integrity, invariants I6-I7, image budget & code-reduction gates'
     const examLab = readFileSync(join(DIST, 'projects', 'exam-demo', 'index.html'), 'utf8');
     expect(examLab).toContain('selected');
   });
+
+  it('B27: enforces blog-resume consistency, 3+ posts, privacy-safe contact, eager /about/ media, 4-lab drawer, 44px touch targets & no raw ⌘K on 404', () => {
+    const home = readFileSync(join(DIST, 'index.html'), 'utf8');
+    const about = readFileSync(join(DIST, 'about', 'index.html'), 'utf8');
+    const notFound = readFileSync(join(DIST, '404.html'), 'utf8');
+    const timeline = readFileSync(join(DIST, 'projects', 'timeline', 'index.html'), 'utf8');
+    const guard = readFileSync(join(DIST, 'projects', 'guard', 'index.html'), 'utf8');
+    const examLab = readFileSync(join(DIST, 'projects', 'exam-demo', 'index.html'), 'utf8');
+    expect(statSync(join(DIST, '2026', '10', '17', '我的第一篇博客', 'index.html')).isFile()).toBe(true);
+    expect(statSync(join(DIST, '2026', '12', '25', 'from-hexo-to-astro', 'index.html')).isFile()).toBe(true);
+    expect(statSync(join(DIST, '2026', '12', '26', 'why-not-let-ai-draw-boxes', 'index.html')).isFile()).toBe(true);
+    expect(about).toContain('id="contact"');
+    expect(about).toMatch(/avatar\.[^"]+\.webp[^>]+loading="eager"/);
+    expect(about).toMatch(/seal\.[^"]+\.webp[^>]+loading="eager"/);
+    expect(timeline).toContain('React、ReactDOM、React Router、Axios');
+    expect(guard).toContain('whitespace-nowrap');
+    expect(notFound).not.toContain('⌘K');
+    expect(notFound).toContain('data-open-palette');
+    const drawer = home.match(/<dialog id="mobile-drawer"[\s\S]*?<\/dialog>/)?.[0] ?? '';
+    for (const labUrl of ['/projects/demo/', '/projects/guard-demo/', '/projects/exam-demo/', '/projects/timeline-demo/']) {
+      expect(drawer, `Mobile drawer missing ${labUrl}`).toContain(labUrl);
+      const labHtml = readFileSync(join(DIST, ...labUrl.split('/').filter(Boolean), 'index.html'), 'utf8');
+      expect(labHtml, `Missing 44px touch target on ${labUrl}`).toContain('min-h-11');
+    }
+    expect(examLab).toContain('id="ex-tab-grading"');
+    expect(examLab).toContain('id="ex-tab-blank"');
+    const bannedPublic = /Q6A|Q10|Q74|打脸|36,233×|10750×|退出码 2|与 C(?![a-zA-Z])|、C(?![a-zA-Z])|C 语言|全权负责/;
+    for (const rel of ['index.html', 'about/index.html', 'engineering/index.html', 'projects/review/index.html', 'projects/guard/index.html', 'projects/exam/index.html', 'projects/timeline/index.html', 'projects/guard-demo/index.html']) {
+      const html = readFileSync(join(DIST, ...rel.split('/')), 'utf8');
+      expect(html, `Banned mismatch term in ${rel}`).not.toMatch(bannedPublic);
+    }
+  });
 });

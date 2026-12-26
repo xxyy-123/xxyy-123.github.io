@@ -4,7 +4,7 @@ import { contrastRatio } from '../src/core/contrast';
 import { isInkPixel, planCrop, planCropLegacy, type CropImage } from '../src/core/crop';
 import { evaluateSubmission, getOptionVisualState, getOriginalPageAccess, validateBlankAnswerWrite } from '../src/core/exam-guard';
 import { applyGuardEvent, DEFAULT_GUARD_EVENTS, replayLedgerLegacy, simulateStopHook } from '../src/core/guard-sim';
-import { isActiveNav } from '../src/core/navigation';
+import { formatStableSpeedup, getShortcutHint, isActiveNav } from '../src/core/navigation';
 import { isOpeningBlocking, nextOpeningState } from '../src/core/opening';
 import { buildSearchIndex, searchIndexed, type SearchDoc } from '../src/core/search';
 import {
@@ -556,5 +556,40 @@ describe('Formal SMT Invariants (Z3)', () => {
     expect(getOptionVisualState('B', ['A', 'C'], ['A', 'B'], true, 'wrong')).toEqual({ kind: 'answer_red', badge: '漏选 · 正确答案' });
     expect(getOptionVisualState('C', ['A', 'C'], ['A', 'B'], true, 'wrong')).toEqual({ kind: 'wrong_red', badge: '✕ 选错' });
     expect(getOptionVisualState('D', ['A', 'C'], ['A', 'B'], true, 'wrong')).toEqual({ kind: 'idle', badge: '' });
+  });
+
+  it('I19: proves 3-sample median speedup rejects single extreme JIT spike (UNSAT) while naive mean explodes (SAT), and verifies shortcut soundness', async () => {
+    const { Solver, Real, Int, If, And, Or } = Z3;
+    const s1 = Real.const('s1');
+    const s2 = Real.const('s2');
+    const s3 = Real.const('s3');
+    const B = Real.val('100');
+    const rMin = (a: Arith<'main'>, b: Arith<'main'>): Arith<'main'> => If(a.le(b), a, b);
+    const rMax = (a: Arith<'main'>, b: Arith<'main'>): Arith<'main'> => If(a.ge(b), a, b);
+    const median3 = rMax(rMin(s1, s2), rMin(rMax(s1, s2), s3));
+
+    const naiveMeanExplodes = new Solver();
+    naiveMeanExplodes.add(s1.gt(0), s1.le(B), s2.gt(0), s2.le(B), s3.gt(B), s1.add(s2).add(s3).div(3).gt(B));
+    expect(await naiveMeanExplodes.check()).toBe('sat');
+
+    const medianBounded = new Solver();
+    medianBounded.add(s1.gt(0), s1.le(B), s2.gt(0), s2.le(B), s3.gt(0), Or(median3.gt(B), median3.lt(rMin(s1, rMin(s2, s3)))));
+    expect(await medianBounded.check()).toBe('unsat');
+    expect(formatStableSpeedup([45, 52, 50000])).toBe('索引加速 · 实测 52×');
+    expect(formatStableSpeedup([450, 520, 610])).toBe('索引加速 · 实测 100×+');
+
+    const isTouch = Int.const('isTouch');
+    const isMac = Int.const('isMac');
+    const hint = If(isTouch.eq(1), Int.val(0), If(isMac.eq(1), Int.val(1), Int.val(2)));
+    const shortcutSound = new Solver();
+    shortcutSound.add(
+      isTouch.ge(0), isTouch.le(1),
+      isMac.ge(0), isMac.le(1),
+      Or(And(isTouch.eq(1), hint.neq(0)), And(isMac.eq(0), hint.eq(1))),
+    );
+    expect(await shortcutSound.check()).toBe('unsat');
+    expect(getShortcutHint('Win32', false)).toBe('Ctrl K');
+    expect(getShortcutHint('MacIntel', false)).toBe('⌘K');
+    expect(getShortcutHint('MacIntel', true)).toBe('');
   });
 });

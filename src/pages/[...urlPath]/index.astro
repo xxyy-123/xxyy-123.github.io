@@ -4,7 +4,7 @@ import { getCollection, render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { SITE } from '@/data/site';
 import coverFirst from '@/assets/img/cover-first.jpg';
-export async function getStaticPaths() { const posts = (await getCollection('posts')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime()); return posts.map((post, i) => ({ params: { slug: post.data.urlPath.split('/').pop() ?? post.id }, props: { post, prev: posts[i + 1] ?? null, next: posts[i - 1] ?? null } })); }
+export async function getStaticPaths() { const posts = (await getCollection('posts')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime()); return posts.map((post, i) => ({ params: { urlPath: post.data.urlPath }, props: { post, prev: posts[i + 1] ?? null, next: posts[i - 1] ?? null } })); }
 interface Props { post: CollectionEntry<'posts'>; prev: CollectionEntry<'posts'> | null; next: CollectionEntry<'posts'> | null; }
 const { post, prev, next } = Astro.props;
 const { Content, headings } = await render(post);

@@ -37,7 +37,7 @@ export function verifyLedgerIntegrity(state: GuardState): IntegrityResult {
   return ok ? { ok: true, exitCode: 0 } : { ok: false, exitCode: 2, reason: '账本状态与事件历史不一致，疑似被篡改' };
 }
 export function simulateStopHook(state: GuardState, opts: StopHookOptions = {}): StopHookResult {
-  if (!verifyLedgerIntegrity(state).ok) return { blocked: true, nextLatched: false, pendingIds: [], reason: '账本状态与事件历史不一致（退出码 2），拒绝放行' };
+  if (!verifyLedgerIntegrity(state).ok) return { blocked: true, nextLatched: false, pendingIds: [], reason: '账本状态与历史记录不一致，检测到外部篡改，拒绝放行' };
   if (opts.continuationActive || opts.stopLatched) return { blocked: false, nextLatched: Boolean(opts.stopLatched), pendingIds: [], reason: '防死循环门禁已触发，直接放行' };
   if (opts.useHold && state.hold) return { blocked: false, nextLatched: false, pendingIds: [], reason: '当前处于 hold 规划期，静默放行' };
   const pendingIds = state.rules.filter((r) => r.status === 'active' && !r.evidence.trim()).map((r) => r.id);

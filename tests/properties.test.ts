@@ -15,8 +15,10 @@ import {
   evaluateSubmission,
   getOptionVisualState,
   getOriginalPageAccess,
+  nextExamTab,
   validateBlankAnswerWrite,
   type BlankItem,
+  type ExamLabTab,
 } from '../src/core/exam-guard';
 import {
   applyGuardEvent,
@@ -33,6 +35,8 @@ import {
 } from '../src/core/guard-sim';
 import {
   buildCleanReturnUrl,
+  formatStableSpeedup,
+  getShortcutHint,
   isActiveNav,
   nextRevealState,
   normalizePath,
@@ -937,6 +941,58 @@ describe('B22 exam-guard option visual state color separation & error highlighti
         },
       ),
       { numRuns: 300 },
+    );
+  });
+});
+
+describe('B24-B26 platform shortcut, stable speedup formatting, and exam-demo tab state', () => {
+  it('B24: getShortcutHint suppresses chord on touch and adapts Mac vs Windows/Linux accurately', () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 40 }), fc.boolean(), (platform, isTouch) => {
+        const hint = getShortcutHint(platform, isTouch);
+        if (isTouch) {
+          expect(hint).toBe('');
+        } else if (/mac|iphone|ipad/i.test(platform)) {
+          expect(hint).toBe('⌘K');
+        } else {
+          expect(hint).toBe('Ctrl K');
+          expect(hint).not.toContain('⌘');
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it('B25: formatStableSpeedup is permutation-invariant, finite-safe, and clamps >=100× to honest 100×+ without microbenchmark hype', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.oneof(fc.double({ min: -100, max: 100000, noNaN: false }), fc.constant(Infinity), fc.constant(NaN)), { maxLength: 15 }),
+        (samples) => {
+          const out = formatStableSpeedup(samples);
+          const rev = formatStableSpeedup([...samples].reverse());
+          expect(out).toBe(rev);
+          expect(out).not.toContain('NaN');
+          expect(out).not.toContain('Infinity');
+          expect(out).not.toMatch(/\d{4,}×/);
+          const valid = samples.filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b);
+          if (valid.length === 0 || valid[valid.length >> 1] >= 100) {
+            expect(out).toBe('索引加速 · 实测 100×+');
+          } else {
+            expect(out).toMatch(/^索引加速 · 实测 \d{1,2}×$/);
+          }
+        },
+      ),
+      { numRuns: 300 },
+    );
+  });
+
+  it('B26: nextExamTab is total and idempotent over grading/blank lab panels', () => {
+    fc.assert(
+      fc.property(fc.constantFrom<ExamLabTab>('grading', 'blank'), (tab) => {
+        expect(nextExamTab(tab)).toBe(tab);
+        expect(nextExamTab(nextExamTab(tab))).toBe(tab);
+      }),
+      { numRuns: 50 },
     );
   });
 });

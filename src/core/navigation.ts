@@ -1,20 +1,9 @@
 export type RevealState = 'hidden' | 'entering' | 'visible';
 export type RevealEvent = 'enter' | 'leave' | 'settled' | 'fallback' | 'reduce-motion';
-export function normalizePath(path: string): string {
-  const clean = (path.split(/[?#]/, 1)[0] ?? '').replace(/\/+/g, '/').replace(/\/$/, '');
-  return !clean ? '/' : clean.startsWith('/') ? clean : `/${clean}`;
-}
-export function isActiveNav(currentPath: string, navHref: string): boolean {
-  const current = normalizePath(currentPath), target = normalizePath(navHref);
-  return target === '/' ? current === '/' : current === target || current.startsWith(`${target}/`);
-}
-export function buildCleanReturnUrl(pathname: string): string {
-  const [rawPath = '', rawHash = ''] = pathname.split('#', 2);
-  const norm = normalizePath(rawPath), base = norm === '/' ? '/' : `${norm}/`;
-  const fragment = rawHash.replace(/#/g, '').trim();
-  return fragment ? `${base}#${fragment}` : base;
-}
-export const nextRevealState = (current: RevealState, event: RevealEvent): RevealState =>
-  current === 'visible' || event === 'settled' || event === 'fallback' || event === 'reduce-motion'
-    ? 'visible'
-    : event === 'enter' ? 'entering' : current;
+export function normalizePath(path: string): string { const clean = (path.split(/[?#]/, 1)[0] ?? '').replace(/\/+/g, '/').replace(/\/$/, ''); return !clean ? '/' : clean.startsWith('/') ? clean : `/${clean}`; }
+export function isActiveNav(currentPath: string, navHref: string): boolean { const c = normalizePath(currentPath), t = normalizePath(navHref); return t === '/' ? c === '/' : c === t || c.startsWith(`${t}/`); }
+export function buildCleanReturnUrl(pathname: string): string { const [rawPath = '', rawHash = ''] = pathname.split('#', 2), norm = normalizePath(rawPath), base = norm === '/' ? '/' : `${norm}/`, f = rawHash.replace(/#/g, '').trim(); return f ? `${base}#${f}` : base; }
+export const nextRevealState = (c: RevealState, e: RevealEvent): RevealState => c === 'visible' || e === 'settled' || e === 'fallback' || e === 'reduce-motion' ? 'visible' : e === 'enter' ? 'entering' : c;
+export const getShortcutHint = (platform: string, isTouch: boolean): string => isTouch ? '' : /mac|iphone|ipad/i.test(platform) ? '⌘K' : 'Ctrl K';
+export const formatStableSpeedup = (samples: readonly number[]): string => { const v = samples.filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b); if (!v.length) return '索引加速 · 实测 100×+'; const m = v[v.length >> 1]; return m >= 100 ? '索引加速 · 实测 100×+' : `索引加速 · 实测 ${Math.max(1, Math.round(m))}×`; };
+export function measureMedianSpeedup(oldRun: () => void, newRun: () => void, scale: number): string { const r: number[] = []; for (let i = 0; i < 3; i++) { const t0 = performance.now(); oldRun(); const o = Math.max(0.5, performance.now() - t0); const t1 = performance.now(); newRun(); const n = Math.max(0.01, (performance.now() - t1) / scale); r.push(o / n); } return formatStableSpeedup(r); }

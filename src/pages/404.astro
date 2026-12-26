@@ -3,12 +3,12 @@ import { Image } from 'astro:assets';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import img404 from '@/assets/img/404.jpg';
 ---
-<BaseLayout title="页面游走了" description="访问的页面不存在，欢迎回到小香鸭鸭的博客首页或作品集。" currentPath="/404">
+<BaseLayout title="页面走丢了" description="访问的页面不存在，欢迎回到小香鸭鸭的博客首页或作品集。" currentPath="/404">
   <section class="mx-auto max-w-xl py-8 text-center">
-    <div class="overflow-hidden rounded-2xl border border-gold/40 bg-surface-raised p-2 shadow-sm"><Image src={img404} alt="戴绿围巾的小鸭子疑惑插画" width={800} height={450} loading="eager" class="aspect-video w-full rounded-xl object-cover" /></div>
+    <div class="overflow-hidden rounded-2xl border border-gold/40 bg-surface-raised p-2 shadow-sm"><Image src={img404} alt="戴绿围巾的小鸭子疑惑插画" width={800} height={450} loading="eager" decoding="sync" class="aspect-video w-full rounded-xl object-cover" /></div>
     <p class="mt-6 font-mono text-xs tracking-widest text-gold-text uppercase">404 · Not Found</p>
-    <h1 class="mt-2 font-serif text-3xl font-bold text-ink">页面游走了，回首页看看吧</h1>
-    <p class="mt-2 text-sm text-ink-muted">你访问的地址可能已移动或暂未创建，可以从首页、作品集或按 ⌘K 站内搜索继续逛逛。</p>
-    <div class="mt-6 flex flex-wrap justify-center gap-3"><a href="/" class="rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-brand-ink transition-opacity hover:opacity-90">回到首页</a><a href="/projects/" class="rounded-full border border-gold/40 bg-surface-raised px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand/50 hover:text-brand">浏览作品集</a></div>
+    <h1 class="mt-2 font-serif text-2xl font-bold text-balance text-ink sm:text-3xl">页面走丢了，回首页看看</h1>
+    <p class="mt-2 text-sm text-ink-muted">你访问的地址可能已移动或暂未创建，可以从首页、作品集或站内搜索继续逛逛。</p>
+    <div class="mt-6 flex flex-wrap justify-center gap-3"><a href="/" class="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-sm font-medium text-brand-ink transition-opacity hover:opacity-90">回到首页</a><a href="/projects/" class="inline-flex min-h-11 items-center rounded-full border border-gold/40 bg-surface-raised px-5 text-sm font-medium text-ink transition-colors hover:border-brand/50 hover:text-brand">浏览作品集</a><button type="button" data-open-palette class="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-5 text-sm font-medium text-ink-muted transition-colors hover:border-gold/60 hover:text-ink">站内搜索</button></div>
   </section>
 </BaseLayout>
