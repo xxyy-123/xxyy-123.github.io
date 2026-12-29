@@ -16,7 +16,7 @@ export const SITE = {
   description: '小香鸭鸭的个人博客与作品集：计算机类本科生，专注 AI 应用、开发工具与 Web 工程实践。',
   licenseName: 'CC BY-NC-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
 } as const;
-export const NAV_ITEMS = [{ label: '首页', href: '/' }, { label: '作品集', href: '/projects/' }, { label: '归档', href: '/archives/' }, { label: '标签', href: '/tags/' }, { label: '关于', href: '/about/' }, { label: '工程', href: '/engineering/' }] as const;
+export const NAV_ITEMS = [{ label: '首页', href: '/' }, { label: '作品集', href: '/projects/' }, { label: '归档', href: '/archives/' }, { label: '标签', href: '/tags/' }, { label: '关于', href: '/about/' }, { label: '幕后', href: '/engineering/' }] as const;
 export const PROJECTS: readonly ProjectItem[] = [
   {
     id: 'review', order: '01', title: '见微审题', category: 'AI 应用', type: 'AI 应用 · 试卷核查与题库',
