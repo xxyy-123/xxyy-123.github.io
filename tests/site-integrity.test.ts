@@ -195,6 +195,7 @@ describe('Site integrity, invariants I6-I7, image budget & code-reduction gates'
     expect(statSync(join(DIST, '2026', '10', '17', '我的第一篇博客', 'index.html')).isFile()).toBe(true);
     expect(statSync(join(DIST, '2026', '12', '25', 'from-hexo-to-astro', 'index.html')).isFile()).toBe(true);
     expect(statSync(join(DIST, '2026', '12', '26', 'why-not-let-ai-draw-boxes', 'index.html')).isFile()).toBe(true);
+    expect(statSync(join(DIST, '2026', '12', '29', 'jianwei-audit-v21-refactor', 'index.html')).isFile()).toBe(true);
     expect(about).toContain('id="contact"');
     expect(about).toMatch(/avatar\.[^"]+\.webp[^>]+loading="eager"/);
     expect(about).toMatch(/seal\.[^"]+\.webp[^>]+loading="eager"/);
