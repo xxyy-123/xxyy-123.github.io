@@ -217,5 +217,11 @@ describe('Site integrity, invariants I6-I7, image budget & code-reduction gates'
       const html = readFileSync(join(DIST, ...rel.split('/')), 'utf8');
       expect(html, `Banned mismatch term in ${rel}`).not.toMatch(bannedPublic);
     }
+    const css = readFileSync(join(SRC, 'styles', 'global.css'), 'utf8');
+    expect(css).toMatch(/html\s*\{[^}]*overflow-x:\s*clip/);
+    expect(css).toMatch(/body\s*\{[^}]*overflow-x:\s*clip/);
+    expect(home).toMatch(/class="[^"]*\bmin-w-0\b[^"]*\blg:col-span-7\b|class="[^"]*\blg:col-span-7\b[^"]*\bmin-w-0\b/);
+    expect(home).toMatch(/class="[^"]*\bmin-w-0\b[^"]*\blg:col-span-5\b|class="[^"]*\blg:col-span-5\b[^"]*\bmin-w-0\b/);
+    expect(readFileSync(join(SRC, 'components', 'ProjectCard.astro'), 'utf8')).toContain('min-w-0');
   });
 });

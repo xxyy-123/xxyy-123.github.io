@@ -5,7 +5,7 @@ interface Props { project: ProjectItem; span?: string; detailed?: boolean; }
 const { project: p, span = '', detailed = false } = Astro.props;
 const [flagVal, flagLabel] = p.metrics[0];
 ---
-<article data-spotlight data-cat-card={p.category} class:list={['card-craft card-lift flex flex-col overflow-hidden', span]}>
+<article data-spotlight data-cat-card={p.category} class:list={['card-craft card-lift flex min-w-0 flex-col overflow-hidden', span]}>
   <span class="pointer-events-none absolute top-2 left-2 z-10 size-2.5 rounded-tl border-t border-l border-gold/55" aria-hidden="true" /><span class="pointer-events-none absolute top-2 right-2 z-10 size-2.5 rounded-tr border-t border-r border-gold/55" aria-hidden="true" />
   <a href={`/projects/${p.id}/`} class="block border-b border-gold/20"><ProjectVisual id={p.id} /></a>
   <div class="flex flex-1 flex-col p-5">
