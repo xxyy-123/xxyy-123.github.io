@@ -1,7 +1,7 @@
 ---
 interface Props { id: 'review' | 'guard' | 'exam' | 'timeline'; compact?: boolean; }
 const { id, compact = false } = Astro.props;
-const [num, grad] = ({ review: ['壹', 'from-brand/12 via-paper/75 to-accent/8'], guard: ['贰', 'from-ink/8 via-paper/75 to-brand/10'], exam: ['叁', 'from-gold/14 via-paper/80 to-accent/8'], timeline: ['肆', 'from-brand/12 via-paper/80 to-gold/12'] } as const)[id];
+const [num, grad] = ({ exam: ['壹', 'from-gold/14 via-paper/80 to-accent/8'], guard: ['贰', 'from-ink/8 via-paper/75 to-brand/10'], review: ['叁', 'from-brand/12 via-paper/75 to-accent/8'], timeline: ['肆', 'from-brand/12 via-paper/80 to-gold/12'] } as const)[id];
 ---
 <div class:list={['relative overflow-hidden bg-gradient-to-br select-none', grad, compact ? 'p-3.5' : 'p-4 sm:p-5']} aria-hidden="true">
   <div class="pointer-events-none absolute inset-0 opacity-35" style="background-image:radial-gradient(var(--border) 1px,transparent 1px);background-size:14px 14px;" />
